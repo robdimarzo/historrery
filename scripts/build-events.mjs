@@ -1,0 +1,199 @@
+// Merge raw Wikidata results into one clean events.json and print a coverage report.
+//
+// Usage: node scripts/build-events.mjs
+
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+
+const RAW_DIR = new URL('../data/raw/', import.meta.url);
+const OUT_FILE = new URL('../public/data/events.json', import.meta.url);
+
+const MIN_YEAR = -10000;
+const MAX_YEAR = new Date().getFullYear();
+
+const PRECISION = { 6: 'millennium', 7: 'century', 8: 'decade', 9: 'year', 10: 'month', 11: 'day' };
+
+// Very rough lat/lon boxes. Good enough to spot coverage gaps, not for display.
+export function regionOf(lat, lon) {
+  if (lon < -30) return 'Americas';
+  if (lon > 110 && lat < -10) return 'Oceania';
+  if (lon > 150 || lon < -150) return 'Oceania';
+  if (lat >= 35 && lon >= -25 && lon < 40 && !(lat < 42 && lon >= 26)) return 'Europe';
+  if (lat >= 12 && lat < 42 && lon >= 26 && lon < 63) return 'Middle East';
+  if (lat < 37 && lon >= -20 && lon < 52) return 'Africa';
+  if (lat < 37 && lon >= 60 && lon < 92) return 'South Asia';
+  if (lat < 24 && lon >= 92 && lon <= 150) return 'Southeast Asia';
+  if (lon >= 92 && lon <= 150) return 'East Asia';
+  if (lat >= 37 && lon >= 40) return 'Central & North Asia';
+  return 'Other';
+}
+
+const ERAS = [
+  [-10000, -3000, '10000–3000 BCE'],
+  [-3000, -1000, '3000–1000 BCE'],
+  [-1000, 1, '1000 BCE–1 CE'],
+  [1, 500, '1–500'],
+  [500, 1000, '500–1000'],
+  [1000, 1500, '1000–1500'],
+  [1500, 1800, '1500–1800'],
+  [1800, 1900, '1800–1900'],
+  [1900, 1950, '1900–1950'],
+  [1950, MAX_YEAR + 1, '1950–now'],
+];
+const eraOf = (y) => ERAS.find(([a, b]) => y >= a && y < b)?.[2] ?? 'out of range';
+
+async function loadRaw() {
+  const files = (await readdir(RAW_DIR)).filter((f) => f.endsWith('.json'));
+  const all = [];
+  for (const f of files) {
+    const { category, rows } = JSON.parse(await readFile(new URL(f, RAW_DIR), 'utf8'));
+    for (const r of rows) all.push({ ...r, category: category.id });
+  }
+  return all;
+}
+
+function merge(rows) {
+  const byId = new Map();
+  for (const r of rows) {
+    const cur = byId.get(r.id);
+    if (!cur) {
+      byId.set(r.id, { ...r, categories: new Set([r.category]) });
+      continue;
+    }
+    cur.categories.add(r.category);
+    // Multiple date statements: prefer the most precise, then the earliest.
+    if (r.precision > cur.precision || (r.precision === cur.precision && r.year < cur.year)) {
+      cur.year = r.year;
+      cur.precision = r.precision;
+    }
+  }
+  return [...byId.values()];
+}
+
+// Place-like items (a city, its archaeological tell, its heritage listing) often
+// describe the same thing. Merge them when close in space and time.
+const PLACE_LIKE = new Set(['city', 'heritage', 'archaeology', 'ancientcity']);
+const km = (a, b) => {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+};
+
+function dedupePlaces(items) {
+  const places = items.filter((r) => [...r.categories].every((c) => PLACE_LIKE.has(c)));
+  places.sort((a, b) => b.links - a.links); // keep the best-known one
+  const removed = new Set();
+  const merges = [];
+  for (let i = 0; i < places.length; i++) {
+    const keep = places[i];
+    if (removed.has(keep.id)) continue;
+    for (let j = i + 1; j < places.length; j++) {
+      const other = places[j];
+      if (removed.has(other.id)) continue;
+      // Only city ↔ site pairs (e.g. Jericho ↔ Tell es-Sultan); two monuments
+      // in the same city are different things.
+      const oneIsCity = keep.categories.has('city') !== other.categories.has('city');
+      if (oneIsCity && Math.abs(keep.year - other.year) <= 50 && km(keep, other) <= 3) {
+        removed.add(other.id);
+        other.categories.forEach((c) => keep.categories.add(c));
+        merges.push(`${other.title} → ${keep.title}`);
+      }
+    }
+  }
+  return { items: items.filter((r) => !removed.has(r.id)), merges };
+}
+
+// Raw sitelink counts favor modern capitals. A per-category percentile lets a
+// well-known eruption compete with a well-known city.
+function addRank(items) {
+  const byCat = {};
+  for (const r of items) for (const c of r.categories) (byCat[c] ??= []).push(r.links);
+  for (const list of Object.values(byCat)) list.sort((a, b) => a - b);
+  const pct = (list, v) => {
+    let lo = 0, hi = list.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; list[mid] < v ? (lo = mid + 1) : (hi = mid); }
+    return list.length > 1 ? lo / (list.length - 1) : 1;
+  };
+  for (const r of items) r.rank = Math.max(...[...r.categories].map((c) => pct(byCat[c], r.links)));
+}
+
+function toEvent(r) {
+  return {
+    id: r.id,
+    title: r.title,
+    year: r.year,
+    datePrecision: PRECISION[r.precision] ?? 'unknown',
+    lat: +r.lat.toFixed(3),
+    lon: +r.lon.toFixed(3),
+    summary: r.description,
+    image: r.image,
+    importance: r.links,
+    rank: +r.rank.toFixed(3),
+    categories: [...r.categories],
+    source: { wikidata: `https://www.wikidata.org/wiki/${r.id}`, wikipedia: r.wikipedia },
+    curated: false,
+  };
+}
+
+function table(title, counts, total) {
+  console.log(`\n${title}`);
+  const max = Math.max(...Object.values(counts));
+  for (const [k, v] of Object.entries(counts)) {
+    const bar = '█'.repeat(Math.round((v / max) * 30));
+    console.log(`  ${k.padEnd(22)} ${String(v).padStart(5)}  ${((v / total) * 100).toFixed(1).padStart(5)}%  ${bar}`);
+  }
+}
+
+const count = (items, fn) => items.reduce((acc, x) => ((acc[fn(x)] = (acc[fn(x)] ?? 0) + 1), acc), {});
+
+async function main() {
+  const raw = await loadRaw();
+  const merged = merge(raw);
+
+  const dropped = { noLabel: 0, outOfRange: 0, nullIsland: 0 };
+  const filtered = merged.filter((r) => {
+    if (!r.title || /^Q\d+$/.test(r.title)) return dropped.noLabel++, false;
+    if (r.year < MIN_YEAR || r.year > MAX_YEAR) return dropped.outOfRange++, false;
+    if (r.lat === 0 && r.lon === 0) return dropped.nullIsland++, false;
+    return true;
+  });
+  const { items: kept, merges } = dedupePlaces(filtered);
+  addRank(kept);
+
+  const events = kept.map(toEvent).sort((a, b) => a.year - b.year || b.importance - a.importance);
+  await writeFile(OUT_FILE, JSON.stringify(events));
+
+  console.log(`Raw rows: ${raw.length}  →  unique items: ${merged.length}  →  kept: ${events.length}`);
+  console.log(`Dropped: ${JSON.stringify(dropped)}  Merged near-duplicate places: ${merges.length}`);
+  console.log(`  e.g. ${merges.slice(0, 6).join('; ')}`);
+
+  const N = events.length;
+  table('By era', Object.fromEntries(ERAS.map(([, , l]) => [l, events.filter((e) => eraOf(e.year) === l).length])), N);
+  table('By region', count(events, (e) => regionOf(e.lat, e.lon)), N);
+  table('By category (an event can have several)', count(events.flatMap((e) => e.categories.map((c) => ({ c }))), (x) => x.c), N);
+  table('By date precision', count(events, (e) => e.datePrecision), N);
+
+  // Era × region grid: the most useful view for "what was happening where at the same time".
+  const regions = [...new Set(events.map((e) => regionOf(e.lat, e.lon)))].sort();
+  console.log('\nEra × region');
+  console.log('  ' + ''.padEnd(16) + regions.map((r) => r.slice(0, 9).padStart(10)).join(''));
+  for (const [, , l] of ERAS) {
+    const inEra = events.filter((e) => eraOf(e.year) === l);
+    console.log('  ' + l.padEnd(16) + regions.map((r) => String(inEra.filter((e) => regionOf(e.lat, e.lon) === r).length).padStart(10)).join(''));
+  }
+
+  const withImage = events.filter((e) => e.image).length;
+  const withWiki = events.filter((e) => e.source.wikipedia).length;
+  const withSummary = events.filter((e) => e.summary).length;
+  console.log(`\nHas image: ${withImage} (${((withImage / N) * 100).toFixed(0)}%)  Has en.wikipedia: ${withWiki} (${((withWiki / N) * 100).toFixed(0)}%)  Has summary: ${withSummary} (${((withSummary / N) * 100).toFixed(0)}%)`);
+
+  console.log('\nOldest 12:');
+  for (const e of events.slice(0, 12)) console.log(`  ${String(e.year).padStart(6)}  ${e.datePrecision.padEnd(10)} ${e.title}  [${e.categories}]`);
+  console.log('\nTop by raw sitelinks:');
+  for (const e of [...events].sort((a, b) => b.importance - a.importance).slice(0, 8)) console.log(`  ${String(e.year).padStart(6)}  ${String(e.importance).padStart(3)} links  ${e.title}`);
+  console.log('\nSample of rank ≥ 0.98 (top 2% within their category):');
+  const top = events.filter((e) => e.rank >= 0.98);
+  for (const e of top.filter((_, i) => i % Math.ceil(top.length / 14) === 0)) console.log(`  ${String(e.year).padStart(6)}  ${e.title}  [${e.categories}]`);
+}
+
+main();

@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light dark;
+
+  /* ── Behaviour (read by JS — tune these live) ───────────────────── */
+  --history-window: 0.014;       /* half-width of the visible time window, as a fraction of the timeline */
+  --history-max-bubbles: 90;     /* density cap: most bubbles shown at once */
+  --history-play-rate: 0.008;    /* timeline fraction per second at 1× (≈ 2 min end to end) */
+
+  /* ── Type ───────────────────────────────────────────────────────── */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --text-xs: 0.6875rem;
+  --text-s: 0.8125rem;
+  --text-m: 0.9375rem;
+  --text-l: 1.375rem;
+  --text-year: clamp(2.25rem, 4.5vw, 4rem);
+
+  /* ── Color ──────────────────────────────────────────────────────── */
+  --color-bg: oklch(97.6% 0.007 85);
+  --color-surface: oklch(99.2% 0.004 85);
+  --color-ocean: oklch(95.2% 0.012 230);
+  --color-land: oklch(88.5% 0.013 85);
+  --color-land-edge: oklch(82% 0.016 85);
+  --color-graticule: oklch(90.5% 0.012 230);
+  --color-text: oklch(26% 0.012 60);
+  --color-text-muted: oklch(52% 0.012 60);
+  --color-line: oklch(86% 0.01 60);
+  --color-density: oklch(80% 0.012 60);
+  --color-accent: oklch(52% 0.16 35);
+  --color-accent-soft: oklch(52% 0.16 35 / 0.12);
+
+  --kind-conflict: oklch(57% 0.17 28);
+  --kind-politics: oklch(52% 0.13 265);
+  --kind-place: oklch(58% 0.11 165);
+  --kind-nature: oklch(70% 0.14 75);
+
+  /* ── Bubbles ────────────────────────────────────────────────────── */
+  --bubble-min-scale: 0.55;      /* size of the least notable event (rank 0) */
+  --bubble-max-scale: 1.7;       /* size of the most notable event (rank 1) */
+  --bubble-edge-scale: 0.45;     /* extra shrink at the edge of the time window */
+
+  /* ── Shape & motion ─────────────────────────────────────────────── */
+  --radius-s: 6px;
+  --radius-m: 12px;
+  --shadow-float: 0 1px 2px oklch(0% 0 0 / 0.06), 0 8px 24px oklch(0% 0 0 / 0.08);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shelf-width: 380px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: oklch(19% 0.012 250);
+    --color-surface: oklch(23% 0.014 250);
+    --color-ocean: oklch(21.5% 0.018 245);
+    --color-land: oklch(30% 0.014 250);
+    --color-land-edge: oklch(36% 0.016 250);
+    --color-graticule: oklch(25% 0.016 245);
+    --color-text: oklch(93% 0.008 85);
+    --color-text-muted: oklch(70% 0.01 85);
+    --color-line: oklch(34% 0.014 250);
+    --color-density: oklch(40% 0.014 250);
+    --color-accent: oklch(72% 0.14 45);
+    --color-accent-soft: oklch(72% 0.14 45 / 0.16);
+
+    --kind-conflict: oklch(68% 0.17 28);
+    --kind-politics: oklch(68% 0.12 265);
+    --kind-place: oklch(72% 0.11 165);
+    --kind-nature: oklch(80% 0.13 80);
+    --shadow-float: 0 1px 2px oklch(0% 0 0 / 0.3), 0 8px 24px oklch(0% 0 0 / 0.35);
+  }
+}

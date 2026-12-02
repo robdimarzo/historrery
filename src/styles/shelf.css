@@ -1,0 +1,127 @@
+historia-shelf {
+  grid-area: shelf;
+  min-height: 0;
+  view-transition-name: shelf;
+
+  &:not([data-open]) { display: none; }
+}
+
+.shelf {
+  position: static;
+  width: var(--shelf-width);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  border-left: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: inherit;
+}
+
+.shelf-close {
+  position: sticky;
+  top: 0.75rem;
+  float: right;
+  z-index: 1;
+  width: 2rem;
+  aspect-ratio: 1;
+  margin: 0.75rem 0.75rem 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.shelf-image {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--color-land);
+}
+
+.shelf-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem 2rem;
+}
+
+.shelf-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: var(--text-s);
+  color: var(--color-text-muted);
+}
+
+.chip {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: oklch(from var(--kind-color) l c h / 0.14);
+  color: var(--kind-color);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.shelf-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-l);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.shelf-summary {
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.shelf-links {
+  display: flex;
+  gap: 1rem;
+  font-size: var(--text-s);
+
+  a { color: var(--color-accent); text-underline-offset: 3px; }
+}
+
+.shelf-subhead {
+  margin-top: 0.75rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.meanwhile {
+  display: flex;
+  flex-direction: column;
+
+  button {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.5rem 0 0.5rem 0.75rem;
+    border: 0;
+    border-left: 3px solid var(--kind-color);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover .mw-title { text-decoration: underline; text-underline-offset: 3px; }
+  }
+
+  li + li { margin-top: 0.25rem; }
+  .mw-title { min-width: 0; text-wrap: pretty; }
+  .mw-date { flex: none; color: var(--color-text-muted); font-size: var(--text-s); font-variant-numeric: tabular-nums; }
+}
+
+::view-transition-group(shelf) { animation-duration: 220ms; animation-timing-function: var(--ease-out); }
+
+/* Don't let the transition overlay swallow clicks on the timeline or map. */
+::view-transition { pointer-events: none; }
