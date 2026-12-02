@@ -1,4 +1,6 @@
-# historia
+# Hist·orrery
+
+Product name: **Historrery** (history + orrery); wordmark "Hist·orrery". The folder and package are `historrery`. `historia` is the old working title and remains only as the custom element prefix (`historia-*`).
 
 Visual explorer of milestones across ~10,000 years of human history: an SVG world map with event bubbles and a large, scrubbable, time-compressed timeline.
 

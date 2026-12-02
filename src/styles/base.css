@@ -31,6 +31,12 @@ historia-map, historia-timeline, historia-shelf { display: block; }
   letter-spacing: -0.01em;
 }
 
+/* The seam between "history" and "orrery". */
+.wordmark-seam {
+  margin-inline: 0.04em;
+  color: var(--color-accent);
+}
+
 .tagline {
   color: var(--color-text-muted);
   font-size: var(--text-s);

@@ -1,10 +1,10 @@
-# historia — spec (v1 draft)
+# Hist·orrery — spec (v1 draft)
 
-> Working title. Source of decisions: [docs/interview-notes.md](docs/interview-notes.md).
+> Name: **Historrery** (history + orrery), wordmark **Hist·orrery**. Formerly "historia" (working title; still the custom element prefix). Source of decisions: [docs/interview-notes.md](docs/interview-notes.md).
 
 ## 1. Summary
 
-historia is a visual way to explore milestones across recorded human history, roughly the last 10,000 years. A simple vector map of Earth shows bubbles where events happened. A large, scrubbable timeline moves through time, so you can see **what was happening in different parts of the world at the same moment** and how it changes and connects over time.
+Historrery is a visual way to explore milestones across recorded human history, roughly the last 10,000 years. A simple vector map of Earth shows bubbles where events happened. A large, scrubbable timeline moves through time, so you can see **what was happening in different parts of the world at the same moment** and how it changes and connects over time.
 
 **Audience:** anyone with a curious mind who wants to learn how the world fits together.
 
@@ -128,7 +128,7 @@ Claude should raise this proactively when:
 - Single-date vs. long events (empires, wars that span decades): points only in v1, or show duration?
 - Category list for later, and the template for rich milestone details.
 - How connections will be shown once they're in scope.
-- Final name.
+- Domain and handle availability for "historrery".
 
 ## 9. Next steps
 

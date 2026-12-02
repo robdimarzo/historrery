@@ -1,4 +1,4 @@
-# historia — interview notes
+# Historrery — interview notes
 
 Running notes from the phase 1 idea interview. These feed into `spec.md`.
 
@@ -75,6 +75,15 @@ Running notes from the phase 1 idea interview. These feed into `spec.md`.
 - Hand-written DOM updates in UI-heavy parts (detail shelf, filters, search, lists) become tedious or buggy → suggest adding **Lit** to those components only.
 - We need routing, a page per milestone, or SEO/server rendering → suggest **SvelteKit** (or Astro for the content pages).
 - State shared across many components becomes hard to follow → reconsider a signals library or a framework.
+
+## Q7 — Name
+
+**Decision:** **Historrery** (history + orrery), written as **Hist·orrery** in the wordmark so the seam teaches people how to read it. An orrery is a mechanical model of the planets moving together, a metaphor for history as interconnected motion.
+
+- Plain text (URLs, search, package names): `historrery`.
+- Folder and package renamed to `historrery`. The custom element prefix (`historia-*`) stays for now; rename only if it starts causing confusion.
+- Considered: Meanwhile, Elsewhere, Loom, Strata, Orrery, Clio, Kairos. Rejected the spelling "historrey" because it reads as a typo of "history."
+- To do: check the domain and social handle availability.
 
 ## Open questions
 - How many milestones for v1?

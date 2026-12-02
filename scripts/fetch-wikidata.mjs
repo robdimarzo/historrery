@@ -7,7 +7,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const ENDPOINT = 'https://query.wikidata.org/sparql';
-const USER_AGENT = 'historia-data-spike/0.1 (personal research prototype)';
+const USER_AGENT = 'historrery-data-spike/0.1 (personal research prototype)';
 const OUT_DIR = new URL('../data/raw/', import.meta.url);
 
 // Each category: which items to match, which date property to read, and a
