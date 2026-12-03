@@ -11,26 +11,37 @@ const USER_AGENT = 'historrery-data-spike/0.1 (personal research prototype)';
 const OUT_DIR = new URL('../data/raw/', import.meta.url);
 const CURATION = new URL('../data/curation.json', import.meta.url);
 
-// Each category: which items to match, which date property to read, and a
-// minimum Wikipedia sitelink count (our rough notability/importance filter).
+// Each category: which items to match, which date property to read, and two
+// Wikipedia sitelink bars (our rough notability filter). Wikipedia covers
+// Europe and the Middle East far more densely, so:
+//   coreLinks  bar for Europe and the Middle East (where data is plentiful)
+//   minLinks   bar everywhere else; also the floor the query fetches with
+// The build (scripts/build-events.mjs) applies the right bar per region.
+// Without coreLinks, one bar (minLinks) applies everywhere.
 export const CATEGORIES = [
-  // Battles/sieges dominated the first pass (~40%), so their bar is higher.
-  { id: 'battle',       label: 'Battles',              match: 'wdt:P31/wdt:P279* wd:Q178561',  dates: ['P585', 'P580'], minLinks: 25 },
-  { id: 'siege',        label: 'Sieges',               match: 'wdt:P31/wdt:P279* wd:Q188055',  dates: ['P585', 'P580'], minLinks: 18 },
-  { id: 'war',          label: 'Wars',                 match: 'wdt:P31/wdt:P279* wd:Q198',     dates: ['P580'],         minLinks: 15 },
-  { id: 'treaty',       label: 'Treaties',             match: 'wdt:P31/wdt:P279* wd:Q131569',  dates: ['P585', 'P571'], minLinks: 8 },
-  { id: 'revolution',   label: 'Revolutions & revolts',match: 'wdt:P31/wdt:P279* wd:Q10931',   dates: ['P580', 'P585'], minLinks: 10 },
-  { id: 'assassination',label: 'Assassinations',       match: 'wdt:P31 wd:Q3882219',           dates: ['P585'],         minLinks: 10 },
-  { id: 'massacre',     label: 'Massacres',            match: 'wdt:P31 wd:Q3199915',           dates: ['P585', 'P580'], minLinks: 15 },
+  // Battles/sieges dominated the first pass (~40%), so their core bar is high.
+  { id: 'battle',       label: 'Battles',              match: 'wdt:P31/wdt:P279* wd:Q178561',  dates: ['P585', 'P580'], coreLinks: 25, minLinks: 10 },
+  { id: 'siege',        label: 'Sieges',               match: 'wdt:P31/wdt:P279* wd:Q188055',  dates: ['P585', 'P580'], coreLinks: 18, minLinks: 8 },
+  { id: 'war',          label: 'Wars',                 match: 'wdt:P31/wdt:P279* wd:Q198',     dates: ['P580'],         coreLinks: 15, minLinks: 8 },
+  { id: 'treaty',       label: 'Treaties',             match: 'wdt:P31/wdt:P279* wd:Q131569',  dates: ['P585', 'P571'], coreLinks: 8,  minLinks: 6 },
+  { id: 'revolution',   label: 'Revolutions & revolts',match: 'wdt:P31/wdt:P279* wd:Q10931',   dates: ['P580', 'P585'], coreLinks: 10, minLinks: 5 },
+  { id: 'assassination',label: 'Assassinations',       match: 'wdt:P31 wd:Q3882219',           dates: ['P585'],         coreLinks: 10, minLinks: 6 },
+  { id: 'massacre',     label: 'Massacres',            match: 'wdt:P31 wd:Q3199915',           dates: ['P585', 'P580'], coreLinks: 15, minLinks: 8 },
   { id: 'earthquake',   label: 'Earthquakes',          match: 'wdt:P31/wdt:P279* wd:Q7944',    dates: ['P585'],         minLinks: 10 },
   { id: 'eruption',     label: 'Volcanic eruptions',   match: 'wdt:P31/wdt:P279* wd:Q7692360', dates: ['P585', 'P580'], minLinks: 5 },
-  { id: 'historical',   label: 'Historical events',    match: 'wdt:P31 wd:Q13418847',          dates: ['P585', 'P580'], minLinks: 10 },
-  { id: 'city',         label: 'City foundings',       match: 'wdt:P31 wd:Q515',               dates: ['P571'],         minLinks: 60 },
+  { id: 'historical',   label: 'Historical events',    match: 'wdt:P31 wd:Q13418847',          dates: ['P585', 'P580'], coreLinks: 10, minLinks: 6 },
+  // City "foundings" outside the core are often minor colonial-era towns, so the bar stays fairly high.
+  { id: 'city',         label: 'City foundings',       match: 'wdt:P31 wd:Q515',               dates: ['P571'],         coreLinks: 60, minLinks: 40 },
+  // Lower bars mostly add designation dates (e.g. "national park, 2021"), not events: one bar.
   { id: 'heritage',     label: 'World Heritage sites', match: 'wdt:P1435 wd:Q9259',            dates: ['P571'],         minLinks: 20 },
-  { id: 'archaeology',  label: 'Archaeological sites', match: 'wdt:P31 wd:Q839954',            dates: ['P571'],         minLinks: 15 },
+  { id: 'archaeology',  label: 'Archaeological sites', match: 'wdt:P31 wd:Q839954',            dates: ['P571'],         coreLinks: 15, minLinks: 8 },
   // Added to fill the ancient eras and non-European regions.
-  { id: 'state',        label: 'States & empires founded', match: 'wdt:P31/wdt:P279* wd:Q3024240', dates: ['P571'],     minLinks: 20 },
-  { id: 'ancientcity',  label: 'Ancient cities',       match: 'wdt:P31 wd:Q15661340',          dates: ['P571'],         minLinks: 10 },
+  { id: 'state',        label: 'States & empires founded', match: 'wdt:P31/wdt:P279* wd:Q3024240', dates: ['P571'],     coreLinks: 20, minLinks: 8 },
+  { id: 'ancientcity',  label: 'Ancient cities',       match: 'wdt:P31 wd:Q15661340',          dates: ['P571'],         coreLinks: 10, minLinks: 5 },
+  // Regional coverage pass (2026-12-03). Dynasties often lack their own
+  // coordinates; fall back to their country's (rough, but the right region).
+  { id: 'dynasty',      label: 'Dynasties',            match: 'wdt:P31/wdt:P279* wd:Q164950',  dates: ['P571', 'P580'], coreLinks: 12, minLinks: 8, countryFallback: true },
+  { id: 'culture',      label: 'Archaeological cultures & civilizations', match: 'wdt:P31/wdt:P279* wd:Q465299', dates: ['P580', 'P571'], coreLinks: 8, minLinks: 5 },
   // Added after the summary spike showed these were missing entirely.
   // Many have no coordinates; the build keeps those only if data/curation.json places them.
   { id: 'pandemic',     label: 'Pandemics',            match: 'wdt:P31/wdt:P279* wd:Q12184',   dates: ['P580', 'P585'], minLinks: 15, coordOptional: true },
@@ -46,7 +57,7 @@ async function includedIds() {
   return Object.keys(include ?? {});
 }
 
-function buildQuery({ match, ids, dates, minLinks, coordOptional }) {
+function buildQuery({ match, ids, dates, minLinks, coordOptional, countryFallback }) {
   const datePairs = dates.map((p) => `(p:${p} psv:${p})`).join(' ');
   const items = ids ? `VALUES ?item { ${ids.map((id) => `wd:${id}`).join(' ')} }` : `?item ${match} .`;
   const coordFilter = coordOptional
@@ -65,7 +76,8 @@ SELECT ?item ?itemLabel ?itemDescription ?date ?precision ?end ?partOf ?coord ?l
   OPTIONAL { ?item wdt:P625 ?c1 }
   OPTIONAL { ?item wdt:P276/wdt:P625 ?c2 }
   OPTIONAL { ?item wdt:P36/wdt:P625 ?c3 }   # states/empires: use the capital's location
-  BIND(COALESCE(?c1, ?c2, ?c3) AS ?coord)
+  ${countryFallback ? 'OPTIONAL { ?item wdt:P17/wdt:P625 ?c4 }   # last resort: the country it belongs to' : ''}
+  BIND(COALESCE(?c1, ?c2, ?c3${countryFallback ? ', ?c4' : ''}) AS ?coord)
   ${coordFilter}
   OPTIONAL { ?item wdt:P18 ?image }
   OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> }

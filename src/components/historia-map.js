@@ -133,6 +133,7 @@ class HistoriaMap extends HTMLElement {
       max: cssNumber(this, '--history-max-bubbles', 90),
       spanShare: cssNumber(this, '--history-span-share', 0.35),
       regionReserve: cssNumber(this, '--history-region-reserve', 3),
+      regionCap: cssNumber(this, '--history-region-cap', 0.33),
       spanFade: cssNumber(this, '--history-span-fade', 2.5),
     });
     const year = tToYear(t);

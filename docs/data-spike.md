@@ -32,3 +32,19 @@ Findings from the summary spike ([summary-spike.md](summary-spike.md)), fixed:
 - **Multi-location events** (no coordinate of their own, one row per location) took the first location: World War I sat in the Congo. They now use the medoid of their locations, and global wars are placed by hand.
 - **Regions:** the North African coast and everything west of the Red Sea (Egypt, Sudan, Eritrea) now count as Africa; Cape Verde and the western Indian Ocean islands too; Turkmenistan/Uzbekistan as Central Asia. Africa went from 358 to 504 events.
 - **Bad dates and umbrella spans:** Bamyan, Ivanovo, Meroë and Tamna corrected; "Persian Empire" (550 BCE–1979) and "Chinese Empire" dropped.
+
+## Regional coverage pass (2026-12-03)
+
+**Goal:** more of the world outside Europe and the Middle East, without lowering the bar everywhere.
+
+**How:**
+- **Region-aware notability bars.** Each category in `fetch-wikidata.mjs` has `coreLinks` (bar for Europe/Middle East) and `minLinks` (bar elsewhere, also the fetch floor). `build-events.mjs` applies the right bar after placing each event in a region. Hand-picked/curated items always pass.
+- **New categories:** dynasties (positioned by capital, else by their country: rough but the right region) and archaeological cultures/civilizations (new "Cultures" kind). Cultures that began before 10,000 BCE but lasted into the timeline (Jōmon) start at its edge.
+- **Region fixes:** Pacific islands across the date line count as Oceania (Samoa was "Americas"), Kamchatka as North Asia, Antarctica separately.
+- **Display cap:** no region may take more than `--history-region-cap` (0.33) of the visible bubbles; leftover slots are filled without the cap so quiet eras stay full.
+
+**Result:** 5,444 → 7,483 events. Europe 45% → 34% of the data. Americas 594 → 1,101, Africa 504 → 898, East Asia 354 → 681, South Asia 273 → 569, Southeast Asia 264 → 433, Oceania 70 → 149. On screen in busy eras (1300, 1700), Europe goes from ~48 to ~30 of 90 bubbles. `events.json` is now 3.7 MB (660 KB gzipped).
+
+**Still thin:** ancient Americas, sub-Saharan Africa before 1000 CE, Oceania before European contact. Wikidata has little structured data there; this needs curation (`data/curation.json` "include").
+
+**Skipped on purpose:** lower bars for World Heritage sites (mostly designation dates) and expeditions (Antarctic coordinates).

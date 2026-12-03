@@ -31,18 +31,34 @@ const ERAS = [
 ];
 const eraOf = (y) => ERAS.find(([a, b]) => y >= a && y < b)?.[2] ?? 'out of range';
 
+// Notability bars per category (from the fetch script's CATEGORIES, saved in each
+// raw file): { core: bar in Europe/Middle East, min: bar elsewhere }.
+const BARS = new Map();
+const CORE_REGIONS = new Set(['Europe', 'Middle East']);
+
 async function loadRaw(curation) {
   const files = (await readdir(RAW_DIR)).filter((f) => f.endsWith('.json'));
   const all = [];
   for (const f of files) {
     const { category, rows } = JSON.parse(await readFile(new URL(f, RAW_DIR), 'utf8'));
+    if (!category.include) BARS.set(category.id, { core: category.coreLinks ?? category.minLinks, min: category.minLinks });
     for (const r of rows) {
       // Hand-picked items carry the category curation.json gives them.
       const cat = category.include ? curation.include?.[r.id] : category.id;
-      if (cat) all.push({ ...r, category: cat });
+      if (cat) all.push({ ...r, category: cat, included: Boolean(category.include) });
     }
   }
   return all;
+}
+
+/** Notable enough for its region under at least one of its categories? */
+function passesBar(r) {
+  if (r.included || r.curated) return true; // hand-picked or hand-fixed: always keep
+  const core = CORE_REGIONS.has(r.region);
+  return [...r.categories].some((c) => {
+    const bar = BARS.get(c);
+    return !bar || r.links >= (core ? bar.core : bar.min);
+  });
 }
 
 function merge(rows) {
@@ -55,6 +71,7 @@ function merge(rows) {
       continue;
     }
     cur.categories.add(r.category);
+    cur.included ||= r.included;
     if (coord && !cur.coords.some(([a, b]) => a === coord[0] && b === coord[1])) cur.coords.push(coord);
     if (r.end != null && (cur.end == null || r.end > cur.end)) cur.end = r.end;
     cur.partOf ??= r.partOf;
@@ -215,18 +232,27 @@ async function main() {
   }
   const { applied, missing } = applyFixes(merged, curation.fix ?? {});
 
-  const dropped = { curated: 0, noLabel: 0, noPlace: 0, outOfRange: 0, nullIsland: 0 };
+  const dropped = { curated: 0, noLabel: 0, noPlace: 0, outOfRange: 0, nullIsland: 0, belowRegionalBar: 0 };
   const unplaced = [];
+  let startsClamped = 0;
   const filtered = merged.filter((r) => {
     if (r.drop) return dropped.curated++, false;
     if (!r.title) return dropped.noLabel++, false;
     if (r.lat == null) return unplaced.push(r), dropped.noPlace++, false;
+    // Long-lived cultures that began before our timeline (Jōmon, 13,000 BCE)
+    // still matter inside it: start them at the timeline's edge.
+    if (r.year < MIN_YEAR && r.end != null && r.end > MIN_YEAR) {
+      r.year = MIN_YEAR;
+      r.precision = 6; // millennium: shown as "c."
+      startsClamped++;
+    }
     if (r.year < MIN_YEAR || r.year > MAX_YEAR) return dropped.outOfRange++, false;
     if (r.lat === 0 && r.lon === 0) return dropped.nullIsland++, false;
+    r.region = regionOf(r.lat, r.lon);
+    if (!passesBar(r)) return dropped.belowRegionalBar++, false;
     return true;
   });
   for (const r of filtered) {
-    r.region = regionOf(r.lat, r.lon);
     // Keep an end year only if it makes sense; same-year ends are just points.
     if (r.end != null && (r.end <= r.year || r.end > MAX_YEAR)) r.end = null;
     // For cities and sites, "end" means abandonment after centuries or millennia
@@ -241,6 +267,7 @@ async function main() {
 
   console.log(`Raw rows: ${raw.length}  →  unique items: ${merged.length}  →  kept: ${events.length}`);
   console.log(`Dropped: ${JSON.stringify(dropped)}  Merged near-duplicate places: ${merges.length}`);
+  if (startsClamped) console.log(`Started at ${MIN_YEAR} (began earlier, lasted into the timeline): ${startsClamped}`);
   console.log(`  e.g. ${merges.slice(0, 6).join('; ')}`);
   console.log(`Curation: ${applied.size} fixes applied${missing.length ? `; not in the data (stale?): ${missing.join(', ')}` : ''}`);
   if (unplaced.length) {

@@ -56,6 +56,7 @@ kbd {
 [data-kind="politics"] { --kind-color: var(--kind-politics); }
 [data-kind="place"]    { --kind-color: var(--kind-place); }
 [data-kind="nature"]   { --kind-color: var(--kind-nature); }
+[data-kind="culture"]  { --kind-color: var(--kind-culture); }
 
 /* Territory hue slot → color (slot assigned per polity at build time). */
 [data-hue="0"] { --territory-color: var(--territory-0); }

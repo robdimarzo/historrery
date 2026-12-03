@@ -8,6 +8,7 @@
   --history-span-share: 0.35;    /* most slots long events (empires, wars) may take */
   --history-span-fade: 2.5;      /* long events fade in/out over this many × the normal distance */
   --history-region-reserve: 3;   /* slots each region gets before the rest go to the top scores */
+  --history-region-cap: 0.33;    /* most of the slots any one region may take (1 = no cap) */
 
   /* ── Type ───────────────────────────────────────────────────────── */
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -36,6 +37,7 @@
   --kind-politics: oklch(52% 0.13 265);
   --kind-place: oklch(58% 0.11 165);
   --kind-nature: oklch(70% 0.14 75);
+  --kind-culture: oklch(56% 0.14 330);   /* archaeological cultures & civilizations */
 
   /* ── Territories (Cliopatria) ───────────────────────────────────── */
   /* Each polity gets one of 8 hues (by name hash). Muted so bubbles stay the focus. */
@@ -86,6 +88,7 @@
     --kind-politics: oklch(68% 0.12 265);
     --kind-place: oklch(72% 0.11 165);
     --kind-nature: oklch(80% 0.13 80);
+    --kind-culture: oklch(72% 0.13 330);
 
     --territory-0: oklch(66% 0.09 30);
     --territory-1: oklch(66% 0.09 75);

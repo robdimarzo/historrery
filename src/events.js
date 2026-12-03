@@ -2,12 +2,13 @@
 
 import { formatYear, yearToT } from './time-scale.js';
 
-// Wikidata categories → the four visual "kinds" used for color.
+// Wikidata categories → the visual "kinds" used for color.
 const KIND = {
   battle: 'conflict', siege: 'conflict', war: 'conflict', massacre: 'conflict',
   revolution: 'conflict', assassination: 'conflict',
   genocide: 'conflict', invasion: 'conflict', conquest: 'conflict',
-  treaty: 'politics', state: 'politics', historical: 'politics', movement: 'politics',
+  treaty: 'politics', state: 'politics', historical: 'politics', movement: 'politics', dynasty: 'politics',
+  culture: 'culture',
   city: 'place', heritage: 'place', archaeology: 'place', ancientcity: 'place',
   earthquake: 'nature', eruption: 'nature', pandemic: 'nature',
 };
@@ -15,6 +16,7 @@ const KIND = {
 export const KINDS = [
   { id: 'conflict', label: 'Conflict' },
   { id: 'politics', label: 'States & treaties' },
+  { id: 'culture', label: 'Cultures' },
   { id: 'place', label: 'Cities & sites' },
   { id: 'nature', label: 'Natural events' },
 ];
@@ -67,10 +69,13 @@ function strengthAt(e, t, half, spanFade = 1) {
  *  1. score = rank + strength
  *  2. spans limited to `spanShare` of the slots, so long-lived empires
  *     don't crowd out moments
- *  3. each region first gets up to `regionReserve` slots, then the rest
- *     go to the highest scores anywhere
+ *  3. each region first gets up to `regionReserve` slots
+ *  4. the rest go to the highest scores anywhere, but no region may take more
+ *     than `regionCap` of all slots (Wikipedia's European density would
+ *     otherwise fill half the map)
+ *  5. slots still empty (a quiet era elsewhere) are filled ignoring the cap
  */
-export function eventsInWindow(events, t, half, { max = 90, spanShare = 0.35, regionReserve = 0, spanFade = 1 } = {}) {
+export function eventsInWindow(events, t, half, { max = 90, spanShare = 0.35, regionReserve = 0, regionCap = 1, spanFade = 1 } = {}) {
   const candidates = [];
   for (let i = lowerBound(events, t - half), end = lowerBound(events, t + half); i < end; i++) {
     const e = events[i];
@@ -88,24 +93,23 @@ export function eventsInWindow(events, t, half, { max = 90, spanShare = 0.35, re
 
   const chosen = new Set();
   const maxSpans = Math.round(max * spanShare);
+  const maxPerRegion = Math.max(regionReserve, Math.ceil(max * regionCap));
+  const perRegion = {};
   let spans = 0;
-  const take = (c) => {
-    if (chosen.size >= max || chosen.has(c)) return false;
+  const take = (c, limit = Infinity) => {
+    const r = c.event.region;
+    if (chosen.size >= max || chosen.has(c) || (perRegion[r] ?? 0) >= limit) return false;
     if (c.event.isSpan) {
       if (spans >= maxSpans) return false;
       spans++;
     }
     chosen.add(c);
+    perRegion[r] = (perRegion[r] ?? 0) + 1;
     return true;
   };
 
-  if (regionReserve > 0) {
-    const perRegion = {};
-    for (const c of candidates) {
-      const r = c.event.region;
-      if ((perRegion[r] ?? 0) < regionReserve && take(c)) perRegion[r] = (perRegion[r] ?? 0) + 1;
-    }
-  }
+  if (regionReserve > 0) for (const c of candidates) take(c, regionReserve);
+  for (const c of candidates) take(c, maxPerRegion);
   for (const c of candidates) take(c);
   return [...chosen];
 }

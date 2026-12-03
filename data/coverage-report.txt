@@ -1,93 +1,97 @@
-Raw rows: 10860  →  unique items: 5478  →  kept: 5449
-Dropped: {"curated":2,"noLabel":0,"noPlace":15,"outOfRange":7,"nullIsland":0}  Merged near-duplicate places: 5
-  e.g. Grand Palace → Bangkok; Cardiff Castle → Cardiff; Syracuse → Syracuse; Fort Jesus Museum → Mombasa; Tell es-Sultan → Jericho
+Raw rows: 19538  →  unique items: 10573  →  kept: 7483
+Dropped: {"curated":2,"noLabel":5,"noPlace":15,"outOfRange":22,"nullIsland":0,"belowRegionalBar":3040}  Merged near-duplicate places: 6
+Started at -10000 (began earlier, lasted into the timeline): 13
+  e.g. Grand Palace → Bangkok; Cardiff Castle → Cardiff; Syracuse → Syracuse; Fort Jesus Museum → Mombasa; Tell es-Sultan → Jericho; Königsberg Castle → Königsberg
 Curation: 27 fixes applied
-No coordinates (add lat/lon in data/curation.json to include): Operation Reinhard Q158044; child abductions in the Russo-Ukrainian war Q112222097; Anglo-Saxon settlement of England Q3435247; Japanese invasion of Thailand Q1200928; Second Manchu invasion of Korea Q487757; Israeli blockade of the Gaza Strip (2023–present) Q122982851; Siege of Banu Qurayza Q5500115; Invasion of Quebec (1775) Q952774; Allegations of genocide of Ukrainians in the Russo-Ukrainian war Q111648183; Atrocities in the Congo Free State Q1781531
-Long events (≥3 years): 1651  ·  with "part of": 1975
-  longest: neolithic revolution (6000 yrs); Ugarit (4810 yrs); Ancient Egypt (3971 yrs); Kingdom of Kush (2529 yrs); Dilmun (2500 yrs)
+No coordinates (add lat/lon in data/curation.json to include): Operation Reinhard Q158044; child abductions in the Russo-Ukrainian war Q112222097; Anglo-Saxon settlement of England Q3435247; Japanese invasion of Thailand Q1200928; Second Manchu invasion of Korea Q487757; Israeli blockade of the Gaza Strip (2023–present) Q122982851; Siege of Banu Qurayza Q5500115; Invasion of Quebec (1775) Q952774; Atrocities in the Congo Free State Q1781531; Allegations of genocide of Ukrainians in the Russo-Ukrainian war Q111648183
+Long events (≥3 years): 2354  ·  with "part of": 2985
+  longest: Jōmon period (9601 yrs); Eburran industry (8000 yrs); Old Copper Complex (6500 yrs); Toalean culture (6500 yrs); neolithic revolution (6000 yrs)
 
 By era
-  10000–3000 BCE            50    0.9%  █
-  3000–1000 BCE            109    2.0%  ███
-  1000 BCE–1 CE            407    7.5%  ███████████
-  1–500                    176    3.2%  █████
-  500–1000                 378    6.9%  ███████████
-  1000–1500                818   15.0%  ███████████████████████
-  1500–1800                889   16.3%  █████████████████████████
-  1800–1900                714   13.1%  ████████████████████
-  1900–1950                840   15.4%  ████████████████████████
-  1950–now                1068   19.6%  ██████████████████████████████
+  10000–3000 BCE           123    1.6%  ███
+  3000–1000 BCE            185    2.5%  ████
+  1000 BCE–1 CE            490    6.5%  ███████████
+  1–500                    223    3.0%  █████
+  500–1000                 482    6.4%  ███████████
+  1000–1500               1044   14.0%  ███████████████████████
+  1500–1800               1358   18.1%  ██████████████████████████████
+  1800–1900               1167   15.6%  ██████████████████████████
+  1900–1950               1110   14.8%  █████████████████████████
+  1950–now                1301   17.4%  █████████████████████████████
 
 By region
-  Middle East              760   13.9%  █████████
-  Europe                  2451   45.0%  ██████████████████████████████
-  Americas                 594   10.9%  ███████
-  East Asia                354    6.5%  ████
-  South Asia               273    5.0%  ███
-  Africa                   504    9.2%  ██████
-  Central & North Asia     175    3.2%  ██
-  Southeast Asia           264    4.8%  ███
-  Oceania                   70    1.3%  █
-  Other                      4    0.1%  
+  East Asia                681    9.1%  ████████
+  Middle East              809   10.8%  ██████████
+  Europe                  2544   34.0%  ██████████████████████████████
+  Africa                   898   12.0%  ███████████
+  Americas                1101   14.7%  █████████████
+  Southeast Asia           433    5.8%  █████
+  South Asia               569    7.6%  ███████
+  Central & North Asia     291    3.9%  ███
+  Other                      8    0.1%  
+  Oceania                  149    2.0%  ██
 
 By category (an event can have several)
-  heritage                 365    6.7%  ████████
-  city                     595   10.9%  ██████████████
-  revolution                61    1.1%  █
-  archaeology              342    6.3%  ████████
-  ancientcity              111    2.0%  ███
-  state                   1304   23.9%  ██████████████████████████████
-  eruption                  41    0.8%  █
-  earthquake               298    5.5%  ███████
-  battle                   559   10.3%  █████████████
-  treaty                   819   15.0%  ███████████████████
-  war                      659   12.1%  ███████████████
-  siege                    155    2.8%  ████
-  invasion                  66    1.2%  ██
-  conquest                  31    0.6%  █
-  historical                12    0.2%  
-  assassination             43    0.8%  █
-  pandemic                  17    0.3%  
-  massacre                 157    2.9%  ████
+  culture                  148    2.0%  ███
+  archaeology              401    5.4%  ███████
+  heritage                 365    4.9%  ██████
+  city                     858   11.5%  ███████████████
+  revolution                70    0.9%  █
+  ancientcity              117    1.6%  ██
+  state                   1722   23.0%  ██████████████████████████████
+  dynasty                  232    3.1%  ████
+  battle                  1241   16.6%  ██████████████████████
+  eruption                  41    0.5%  █
+  earthquake               298    4.0%  █████
+  treaty                   855   11.4%  ███████████████
+  war                      771   10.3%  █████████████
+  siege                    288    3.8%  █████
+  invasion                  66    0.9%  █
+  conquest                  31    0.4%  █
+  historical                13    0.2%  
+  assassination             49    0.7%  █
+  pandemic                  17    0.2%  
+  massacre                 240    3.2%  ████
   movement                   2    0.0%  
-  genocide                  38    0.7%  █
+  genocide                  38    0.5%  █
 
 By date precision
-  millennium                31    0.6%  
-  century                  270    5.0%  ███
-  year                    2245   41.2%  █████████████████████████
-  decade                    36    0.7%  
-  day                     2722   50.0%  ██████████████████████████████
-  month                    145    2.7%  ██
+  millennium                54    0.7%  
+  unknown                    1    0.0%  
+  century                  368    4.9%  ███
+  decade                    62    0.8%  █
+  year                    3115   41.6%  ██████████████████████████
+  day                     3653   48.8%  ██████████████████████████████
+  month                    230    3.1%  ██
 
 Era × region
                       Africa  Americas Central & East Asia    Europe Middle Ea   Oceania     Other South Asi Southeast
-  10000–3000 BCE           5         1         0         1        11        31         0         0         1         0
-  3000–1000 BCE           23         2         1        15         8        56         0         0         4         0
-  1000 BCE–1 CE           24         6         9        22       208       107         0         0        29         2
-  1–500                    5         2         5        27        90        35         1         0         9         2
-  500–1000                24         6        14        44       169        81         0         0        21        19
-  1000–1500               43        14        34        33       517       121         0         0        23        33
-  1500–1800               50       156        26        25       478        54         2         3        69        26
-  1800–1900               97       165        17        43       269        32        28         0        28        35
-  1900–1950               60        68        32        69       440        96        12         1        17        45
-  1950–now               173       174        37        75       261       147        27         0        72       102
+  10000–3000 BCE          14         4         5         7        51        39         0         0         1         2
+  3000–1000 BCE           48        10         4        26        25        58         1         1        12         0
+  1000 BCE–1 CE           52        11        15        42       216       113         0         1        37         3
+  1–500                    8         7         7        54        92        38         1         0        13         3
+  500–1000                46        12        29        70       172        90         1         0        36        26
+  1000–1500               81        23        52        84       532       132         0         0        85        55
+  1500–1800              103       325        42        91       482        60         5         4       185        61
+  1800–1900              169       398        30        74       272        34        62         0        75        53
+  1900–1950              117       106        50       129       441        98        44         2        24        99
+  1950–now               260       205        57       104       261       147        35         0       101       131
 
-Has image: 3740 (69%)  Has en.wikipedia: 5434 (100%)  Has summary: 5424 (100%)
+Has image: 5011 (67%)  Has en.wikipedia: 7449 (100%)  Has summary: 7439 (99%)
 
 Oldest 12:
-   -9999  millennium Göbekli Tepe  [heritage]
-   -9600  century    Jericho  [city,heritage]
-   -9000  millennium neolithic revolution  [revolution]
-   -8400  century    Nevalı Çori  [archaeology]
-   -8000  millennium Byblos  [archaeology,city,heritage]
-   -8000  millennium Tower of Jericho  [archaeology]
-   -7500  century    Lepenski Vir  [archaeology]
-   -7500  century    Ganj Dareh  [archaeology]
-   -7500  century    Beidha  [archaeology]
-   -7499  year       Çatalhöyük  [heritage]
-   -7400  century    Ba'ja  [ancientcity]
-   -7350  decade     Cueva de las Manos  [heritage]
+  -10000  millennium Jōmon period  [culture]
+  -10000  millennium Natufian culture  [culture]
+  -10000  millennium Ahrensburg culture  [culture]
+  -10000  millennium Iberomaurusian  [culture]
+  -10000  millennium Franchthi Cave  [archaeology]
+  -10000  millennium Aterian  [culture]
+  -10000  millennium Swiderian culture  [culture]
+  -10000  millennium Zarzian culture  [culture]
+  -10000  millennium Creswellian culture  [culture]
+  -10000  millennium Epigravettian  [culture]
+  -10000  millennium Eburran industry  [culture]
+  -10000  unknown    Magosian  [culture]
 
 Top by raw sitelinks:
       47  357 links  London
@@ -100,28 +104,29 @@ Top by raw sitelinks:
     1300  286 links  Amsterdam
 
 Sample of rank ≥ 0.98:
-   -4000  Jerusalem  [city] Middle East
-    -549  Verona  [city,heritage,state] Europe
-     421  Venice  [city,state] Europe
-    1206  Mongol Empire  [state] East Asia
-    1438  Inca Empire  [state] Americas
-    1556  1556 Shaanxi earthquake  [earthquake] East Asia
-    1755  1755 Lisbon earthquake  [earthquake] Europe
-    1867  Austria–Hungary  [state] Europe
-    1922  Soviet Union  [state] Central & North Asia
-    1940  Katyn massacre  [genocide,massacre] Europe
-    1955  Vietnam War  [war] Southeast Asia
-    1989  1989 Tiananmen Square protests and massacre  [massacre] East Asia
-    2010  2010 Haiti earthquake  [earthquake] Americas
-    2023  2023 Turkey–Syria earthquakes  [earthquake] Middle East
+  -10000  Jōmon period  [culture] East Asia
+   -1599  Mycenaean Greece  [culture] Europe
+    -201  Battle of Zama  [battle] Africa
+     962  Holy Roman Empire  [state] Europe
+    1258  Siege of Baghdad  [battle,siege] Middle East
+    1517  Protestant Reformation  [movement] Europe
+    1624  New York City  [city] Americas
+    1805  Battle of Austerlitz  [battle] Europe
+    1917  Russian Revolution  [revolution] Central & North Asia
+    1939  Molotov–Ribbentrop Pact  [treaty] Europe
+    1945  Battle of Berlin  [battle] Europe
+    1963  assassination of John F. Kennedy  [assassination] Americas
+    1992  European Charter for Regional or Minority Languages  [treaty] Europe
+    2014  Russo-Ukrainian war  [war] Europe
 
 Region share of the 500 highest-ranked events
-  Europe                   227   45.4%  ██████████████████████████████
-  Africa                    40    8.0%  █████
-  Middle East               75   15.0%  ██████████
-  Southeast Asia            20    4.0%  ███
-  Central & North Asia      13    2.6%  ██
-  East Asia                 38    7.6%  █████
-  Americas                  57   11.4%  ████████
-  South Asia                23    4.6%  ███
-  Oceania                    7    1.4%  █
+  Middle East               74   14.8%  ███████████
+  East Asia                 42    8.4%  ██████
+  Europe                   204   40.8%  ██████████████████████████████
+  Africa                    49    9.8%  ███████
+  Southeast Asia            21    4.2%  ███
+  Central & North Asia      16    3.2%  ██
+  Americas                  58   11.6%  █████████
+  Oceania                    8    1.6%  █
+  South Asia                27    5.4%  ████
+  Other                      1    0.2%  

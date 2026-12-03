@@ -21,9 +21,14 @@ function isWestOfRedSea(lat, lon) {
 }
 
 export function regionOf(lat, lon) {
+  if (lat < -60) return 'Antarctica'; // expeditions; would otherwise land in Africa/Oceania
+  // The Pacific across the antimeridian (Samoa, Tonga, Hawaii, Fiji) before the
+  // Americas box catches it. North of 30° that longitude is Alaska or Kamchatka.
+  if (lat < 30 && (lon > 150 || lon < -150)) return 'Oceania';
   if (lon < -30) return 'Americas';
   if (lon > 110 && lat < -10) return 'Oceania';
-  if (lon > 150 || lon < -150) return 'Oceania';
+  if (lon > 150) return 'Central & North Asia'; // Kamchatka, Chukotka, Magadan
+  if (lon < -150) return 'Americas'; // Alaska, Aleutians
   if (isNorthAfricanCoast(lat, lon)) return 'Africa';
   if (lat >= 35 && lon >= -25 && lon < 40 && !(lat < 42 && lon >= 26)) return 'Europe';
   if (lat >= 12 && lat < 42 && lon >= 26 && lon < 63 && !isWestOfRedSea(lat, lon)) {
