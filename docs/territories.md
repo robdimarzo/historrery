@@ -32,6 +32,7 @@ The user wanted (1) more variety outside Europe, (2) a way to show events that l
 - Hover shows the name and lifetime; the timeline shows its lifetime bar.
 - **Every territory is clickable** (since 2026-12-03). Only 755 of 1,491 polities match one of our events by Wikidata ID; those open the event. The rest (e.g. Indus Valley Civilization, Early Dynastic Egypt) open a territory entry built from Cliopatria plus a Wikidata description/image fetched at build time (cached in `data/cache/`). 1,484 have a summary, 446 an image.
 - The selected territory is outlined on the map.
+- **Up to the present:** Cliopatria ends in 2024 (`dataEnd` in territories.json). Polities still existing then (173) keep their last known borders through today and show "– present". Update by downloading a newer Cliopatria release and running `npm run data:territories`.
 
 ## Known issues / next
 - **File size:** split territories by era and load lazily before shipping.

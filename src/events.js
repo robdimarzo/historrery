@@ -111,7 +111,7 @@ export function eventsInWindow(events, t, half, { max = 90, spanShare = 0.35, re
 
 /** "1299 – 1922" for spans, "c. 3,000 BCE" for fuzzy points, "1453" otherwise. */
 export function dateLabel(e) {
-  if (e.isSpan) return `${formatYear(e.year)} – ${formatYear(e.end)}`;
+  if (e.isSpan) return `${formatYear(e.year)} – ${e.ongoing ? 'present' : formatYear(e.end)}`;
   const approx = e.datePrecision === 'century' || e.datePrecision === 'millennium' || e.datePrecision === 'decade';
   return `${approx ? 'c. ' : ''}${formatYear(e.year)}`;
 }

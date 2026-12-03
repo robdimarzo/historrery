@@ -11,6 +11,7 @@ import { store } from '../store.js';
 import { cssNumber, dateLabel, eventsInWindow, KINDS } from '../events.js';
 import { formatYear, tToYear, windowYears, roundSpan } from '../time-scale.js';
 import { makeProjection, MAP_WIDTH as W, MAP_HEIGHT as H } from '../projection.js';
+import { fromCliopatriaYear, isOngoing } from '../territories.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -247,11 +248,12 @@ class HistoriaMap extends HTMLElement {
     this.#lastTerritoryUpdate = now;
     this.#territoryYear = cy;
 
-    const { rows, paths, polities } = this.#territories;
+    const { rows, paths, polities, dataEnd } = this.#territories;
     const active = new Map(); // polity index → the snapshot row valid this year
     for (const r of rows) {
       if (r.f > cy) break; // rows are sorted by start year
-      if (r.t >= cy) active.set(r.p, r);
+      // Snapshots reaching the dataset's last year carry on to the present.
+      if (r.t >= cy || isOngoing(r.t, dataEnd)) active.set(r.p, r);
     }
 
     for (const [p, row] of active) {
@@ -324,9 +326,10 @@ class HistoriaMap extends HTMLElement {
     const el = ev.target.closest('.territory');
     if (!el) return;
     const polity = this.#territories.polities[el.dataset.p];
-    const fmt = (y) => formatYear(y < 0 ? y + 1 : y); // Cliopatria → astronomical
+    const fmt = (y) => formatYear(fromCliopatriaYear(y));
+    const until = isOngoing(polity.t, this.#territories.dataEnd) ? 'present' : fmt(polity.t);
     this.#tipSource = 'territory';
-    this.#showTooltip({ title: polity.n, sub: `${fmt(polity.f)} – ${fmt(polity.t)}`, x: ev.clientX, y: ev.clientY - 6, hue: polity.h });
+    this.#showTooltip({ title: polity.n, sub: `${fmt(polity.f)} – ${until}`, x: ev.clientX, y: ev.clientY - 6, hue: polity.h });
     // Its linked event's id, or its own territory entry id ("T<index>"):
     // either way the timeline shows its lifetime.
     store.set({ hoveredId: this.#territories.selectIds[el.dataset.p] });

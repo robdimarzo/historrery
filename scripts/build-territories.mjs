@@ -7,6 +7,7 @@
 // Usage: npm run data:territories
 //
 // Output: public/data/territories.json
+//   dataEnd:  last year in the source; rows/polities ending then are "still current"
 //   polities: [{ n: name, w: wikidata id, wp: wikipedia title, f: from, t: to, h: palette slot,
 //                ll: [lon, lat] centroid of its largest extent, s?: summary, i?: image (from Wikidata) }]
 //   paths:    [svg path string, ...]  (deduplicated; many snapshots share a shape)
@@ -179,7 +180,12 @@ for (const p of polities) {
 }
 console.log(`\nWith summary: ${polities.filter((p) => p.s).length}/${polities.length}  with image: ${polities.filter((p) => p.i).length}`);
 
-const json = JSON.stringify({ source: 'Cliopatria (Seshat Global History Databank), CC BY 4.0', polities, paths, rows });
+// The dataset's last year (2024 in the current release). Snapshots that reach
+// it are the latest known borders; the app carries them on to the present.
+const dataEnd = Math.max(...rows.map((r) => r.t));
+console.log(`Data ends in ${dataEnd}; ${rows.filter((r) => r.t === dataEnd).length} snapshots continue to the present`);
+
+const json = JSON.stringify({ source: 'Cliopatria (Seshat Global History Databank), CC BY 4.0', dataEnd, polities, paths, rows });
 await writeFile(OUT, json);
 
 const pathChars = paths.reduce((s, d) => s + d.length, 0);

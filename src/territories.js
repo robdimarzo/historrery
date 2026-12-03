@@ -5,10 +5,14 @@
 // so the shelf, timeline span bar and selection all work the same way.
 
 import { regionOf } from './regions.js';
-import { yearToT } from './time-scale.js';
+import { NOW, yearToT } from './time-scale.js';
 
 // Cliopatria counts years without a year 0 (-1 = 1 BCE); we use astronomical years.
 export const fromCliopatriaYear = (y) => (y < 0 ? y + 1 : y);
+
+// Cliopatria stops at its release year (2024). Anything that still exists then
+// is treated as still existing today, with its last known borders.
+export const isOngoing = (toYear, dataEnd) => dataEnd != null && toYear >= dataEnd;
 
 export const territoryId = (index) => `T${index}`;
 
@@ -38,7 +42,8 @@ export function territoryEntries(territories, events) {
     const id = territoryId(i);
     selectIds.push(id);
     const year = fromCliopatriaYear(p.f);
-    const end = fromCliopatriaYear(p.t);
+    const ongoing = isOngoing(p.t, territories.dataEnd);
+    const end = ongoing ? NOW : fromCliopatriaYear(p.t);
     const [lon, lat] = p.ll ?? [0, 0];
     entries.push({
       id,
@@ -46,6 +51,7 @@ export function territoryEntries(territories, events) {
       title: p.n,
       year,
       end,
+      ongoing,
       isSpan: end > year,
       t: yearToT(year),
       tEnd: yearToT(end),
