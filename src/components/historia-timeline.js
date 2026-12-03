@@ -13,8 +13,10 @@ class HistoriaTimeline extends HTMLElement {
   #els = {};
   #dragging = false;
   #lastFrame = 0;
+  #byId = new Map();
 
   set events(list) {
+    this.#byId = new Map(list.map((e) => [e.id, e]));
     // Event density along the (compressed) axis, sqrt-scaled so quiet eras stay visible.
     const bins = new Array(DENSITY_BINS).fill(0);
     for (const e of list) bins[Math.min(DENSITY_BINS - 1, Math.floor(e.t * DENSITY_BINS))]++;
@@ -45,6 +47,7 @@ class HistoriaTimeline extends HTMLElement {
         </ol>
         <ol class="ticks" aria-hidden="true"></ol>
         <div class="window" aria-hidden="true"></div>
+        <div class="span-bar" aria-hidden="true"><span class="span-bar-label"></span></div>
         <div class="handle" aria-hidden="true"></div>
       </div>
     `;
@@ -53,6 +56,7 @@ class HistoriaTimeline extends HTMLElement {
       ticks: this.querySelector('.ticks'),
       play: this.querySelector('.play'),
       speed: this.querySelector('.speed'),
+      spanBar: this.querySelector('.span-bar'),
     };
 
     const { track, play, speed } = this.#els;
@@ -93,6 +97,21 @@ class HistoriaTimeline extends HTMLElement {
     this.#els.track.setAttribute('aria-valuetext', formatYear(tToYear(t)));
     this.#els.play.setAttribute('aria-pressed', String(playing));
     this.#els.play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    this.#updateSpanBar();
+  }
+
+  // Show the lifetime of the hovered long event, or else the selected one.
+  #updateSpanBar() {
+    const { hoveredId, selectedId } = store.state;
+    const e = [hoveredId, selectedId].map((id) => this.#byId.get(id)).find((x) => x?.isSpan);
+    const bar = this.#els.spanBar;
+    bar.toggleAttribute('data-open', !!e);
+    if (!e) return;
+    bar.dataset.kind = e.kind;
+    bar.style.setProperty('--from', e.t);
+    bar.style.setProperty('--to', e.tEnd);
+    const years = e.end - e.year;
+    bar.firstElementChild.textContent = `${e.title} · ${years.toLocaleString('en-US')} years`;
   }
 
   #togglePlay() {

@@ -5,6 +5,9 @@
   --history-window: 0.014;       /* half-width of the visible time window, as a fraction of the timeline */
   --history-max-bubbles: 90;     /* density cap: most bubbles shown at once */
   --history-play-rate: 0.008;    /* timeline fraction per second at 1× (≈ 2 min end to end) */
+  --history-span-share: 0.35;    /* most slots long events (empires, wars) may take */
+  --history-span-fade: 2.5;      /* long events fade in/out over this many × the normal distance */
+  --history-region-reserve: 3;   /* slots each region gets before the rest go to the top scores */
 
   /* ── Type ───────────────────────────────────────────────────────── */
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -34,10 +37,27 @@
   --kind-place: oklch(58% 0.11 165);
   --kind-nature: oklch(70% 0.14 75);
 
+  /* ── Territories (Cliopatria) ───────────────────────────────────── */
+  /* Each polity gets one of 8 hues (by name hash). Muted so bubbles stay the focus. */
+  --territory-0: oklch(72% 0.07 30);
+  --territory-1: oklch(72% 0.07 75);
+  --territory-2: oklch(72% 0.07 120);
+  --territory-3: oklch(72% 0.07 165);
+  --territory-4: oklch(72% 0.07 210);
+  --territory-5: oklch(72% 0.07 255);
+  --territory-6: oklch(72% 0.07 300);
+  --territory-7: oklch(72% 0.07 345);
+  --territory-fill-opacity: 0.38;
+  --territory-edge-opacity: 0.7;
+  --territory-fade-in: 500ms;
+  --territory-update-ms: 120;    /* min time between border redraws while moving (read by JS) */
+
   /* ── Bubbles ────────────────────────────────────────────────────── */
   --bubble-min-scale: 0.55;      /* size of the least notable event (rank 0) */
   --bubble-max-scale: 1.7;       /* size of the most notable event (rank 1) */
   --bubble-edge-scale: 0.45;     /* extra shrink at the edge of the time window */
+  --span-size-boost: 0.35;       /* long events: up to +35% size for the longest-lived (1,000+ yrs) */
+  --span-swell: 0.35;            /* long events: shrink by up to 35% at their rise and fall, full size mid-life */
 
   /* ── Shape & motion ─────────────────────────────────────────────── */
   --radius-s: 6px;
@@ -66,6 +86,17 @@
     --kind-politics: oklch(68% 0.12 265);
     --kind-place: oklch(72% 0.11 165);
     --kind-nature: oklch(80% 0.13 80);
+
+    --territory-0: oklch(66% 0.09 30);
+    --territory-1: oklch(66% 0.09 75);
+    --territory-2: oklch(66% 0.09 120);
+    --territory-3: oklch(66% 0.09 165);
+    --territory-4: oklch(66% 0.09 210);
+    --territory-5: oklch(66% 0.09 255);
+    --territory-6: oklch(66% 0.09 300);
+    --territory-7: oklch(66% 0.09 345);
+    --territory-fill-opacity: 0.3;
+    --territory-edge-opacity: 0.85;
     --shadow-float: 0 1px 2px oklch(0% 0 0 / 0.3), 0 8px 24px oklch(0% 0 0 / 0.35);
   }
 }

@@ -57,6 +57,16 @@ kbd {
 [data-kind="place"]    { --kind-color: var(--kind-place); }
 [data-kind="nature"]   { --kind-color: var(--kind-nature); }
 
+/* Territory hue slot → color (slot assigned per polity at build time). */
+[data-hue="0"] { --territory-color: var(--territory-0); }
+[data-hue="1"] { --territory-color: var(--territory-1); }
+[data-hue="2"] { --territory-color: var(--territory-2); }
+[data-hue="3"] { --territory-color: var(--territory-3); }
+[data-hue="4"] { --territory-color: var(--territory-4); }
+[data-hue="5"] { --territory-color: var(--territory-5); }
+[data-hue="6"] { --territory-color: var(--territory-6); }
+[data-hue="7"] { --territory-color: var(--territory-7); }
+
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;

@@ -35,13 +35,15 @@ export const CATEGORIES = [
 function buildQuery({ match, dates, minLinks }) {
   const datePairs = dates.map((p) => `(p:${p} psv:${p})`).join(' ');
   return `
-SELECT ?item ?itemLabel ?itemDescription ?date ?precision ?coord ?links ?image ?article WHERE {
+SELECT ?item ?itemLabel ?itemDescription ?date ?precision ?end ?partOf ?coord ?links ?image ?article WHERE {
   ?item ${match} .
   ?item wikibase:sitelinks ?links .
   FILTER(?links >= ${minLinks})
   VALUES (?p ?psv) { ${datePairs} }
   ?item ?p ?st . ?st ?psv ?tv .
   ?tv wikibase:timeValue ?date ; wikibase:timePrecision ?precision .
+  OPTIONAL { ?item wdt:P582|wdt:P576 ?end }   # end time / dissolved: makes long events possible
+  OPTIONAL { ?item wdt:P361 ?partOf }         # e.g. a battle that is part of a war
   OPTIONAL { ?item wdt:P625 ?c1 }
   OPTIONAL { ?item wdt:P276/wdt:P625 ?c2 }
   OPTIONAL { ?item wdt:P36/wdt:P625 ?c3 }   # states/empires: use the capital's location
@@ -80,11 +82,14 @@ function parseRow(b) {
   const [lon, lat] = b.coord.value.replace(/^Point\(|\)$/g, '').split(' ').map(Number);
   // WDQS exports dates as XSD 1.1, i.e. astronomical years (1 BCE = 0, 2 BCE = -1).
   const m = b.date.value.match(/^(-?\d+)-/);
+  const e = b.end?.value.match(/^(-?\d+)-/); // "unknown value" ends come back as blank nodes → null
   return {
     id: b.item.value.split('/').pop(),
     title: b.itemLabel?.value,
     description: b.itemDescription?.value ?? null,
     year: m ? Number(m[1]) : null,
+    end: e ? Number(e[1]) : null,
+    partOf: b.partOf?.value.split('/').pop() ?? null,
     precision: Number(b.precision.value), // 11 day, 10 month, 9 year, 8 decade, 7 century, 6 millennium
     lat,
     lon,

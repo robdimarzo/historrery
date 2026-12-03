@@ -1,6 +1,6 @@
 // Loading and querying events.
 
-import { yearToT } from './time-scale.js';
+import { formatYear, yearToT } from './time-scale.js';
 
 // Wikidata categories → the four visual "kinds" used for color.
 const KIND = {
@@ -18,15 +18,24 @@ export const KINDS = [
   { id: 'nature', label: 'Natural events' },
 ];
 
+// Events lasting at least this long are "spans": they stay lit for their whole
+// lifetime instead of peaking at a single moment.
+const SPAN_MIN_YEARS = 3;
+
 export async function loadEvents(url = '/data/events.json') {
   const events = await fetch(url).then((r) => r.json());
   for (const e of events) {
     e.t = yearToT(e.year);
+    e.isSpan = e.end != null && e.end - e.year >= SPAN_MIN_YEARS;
+    e.tEnd = e.isSpan ? yearToT(e.end) : null;
     e.kind = KIND[e.categories[0]] ?? 'politics';
   }
   events.sort((a, b) => a.t - b.t);
+  spanIndex.set(events, events.filter((e) => e.isSpan));
   return events;
 }
+
+const spanIndex = new WeakMap(); // events array → its span events
 
 /** Index of the first event with e.t >= t (events sorted by t). */
 export function lowerBound(events, t) {
@@ -40,23 +49,81 @@ export function lowerBound(events, t) {
 }
 
 /**
- * Events inside the window [t - half, t + half], each with a strength from 1
- * (at t) to 0 (at the window edge), capped to the `max` most notable.
+ * 1 at the moment (or anywhere inside a span), easing to 0 at the window edge.
+ * Spans fade over a longer distance (half × spanFade), so long-lived things
+ * rise and fall slowly instead of popping.
  */
-export function eventsInWindow(events, t, half, max) {
-  const out = [];
+function strengthAt(e, t, half, spanFade = 1) {
+  const start = e.t;
+  const end = e.isSpan ? e.tEnd : e.t;
+  const reach = e.isSpan ? half * spanFade : half;
+  const d = t < start ? (start - t) / reach : t > end ? (t - end) / reach : 0;
+  return 1 - d * d;
+}
+
+/**
+ * Events visible at position t, each with a strength (0–1), chosen by:
+ *  1. score = rank + strength
+ *  2. spans limited to `spanShare` of the slots, so long-lived empires
+ *     don't crowd out moments
+ *  3. each region first gets up to `regionReserve` slots, then the rest
+ *     go to the highest scores anywhere
+ */
+export function eventsInWindow(events, t, half, { max = 90, spanShare = 0.35, regionReserve = 0, spanFade = 1 } = {}) {
+  const candidates = [];
   for (let i = lowerBound(events, t - half), end = lowerBound(events, t + half); i < end; i++) {
     const e = events[i];
-    const d = (e.t - t) / half;
-    const strength = 1 - d * d;
-    if (strength > 0) out.push({ event: e, strength });
+    if (e.isSpan) continue; // handled below
+    const strength = strengthAt(e, t, half);
+    if (strength > 0) candidates.push({ event: e, strength });
   }
-  out.sort((a, b) => b.event.rank + b.strength - (a.event.rank + a.strength));
-  return out.slice(0, max);
+  const reach = half * spanFade;
+  for (const e of spanIndex.get(events) ?? []) {
+    if (e.t > t + reach || e.tEnd < t - reach) continue;
+    const strength = strengthAt(e, t, half, spanFade);
+    if (strength > 0) candidates.push({ event: e, strength });
+  }
+  candidates.sort((a, b) => b.event.rank + b.strength - (a.event.rank + a.strength));
+
+  const chosen = new Set();
+  const maxSpans = Math.round(max * spanShare);
+  let spans = 0;
+  const take = (c) => {
+    if (chosen.size >= max || chosen.has(c)) return false;
+    if (c.event.isSpan) {
+      if (spans >= maxSpans) return false;
+      spans++;
+    }
+    chosen.add(c);
+    return true;
+  };
+
+  if (regionReserve > 0) {
+    const perRegion = {};
+    for (const c of candidates) {
+      const r = c.event.region;
+      if ((perRegion[r] ?? 0) < regionReserve && take(c)) perRegion[r] = (perRegion[r] ?? 0) + 1;
+    }
+  }
+  for (const c of candidates) take(c);
+  return [...chosen];
+}
+
+/** "1299 – 1922" for spans, "c. 3,000 BCE" for fuzzy points, "1453" otherwise. */
+export function dateLabel(e) {
+  if (e.isSpan) return `${formatYear(e.year)} – ${formatYear(e.end)}`;
+  const approx = e.datePrecision === 'century' || e.datePrecision === 'millennium' || e.datePrecision === 'decade';
+  return `${approx ? 'c. ' : ''}${formatYear(e.year)}`;
 }
 
 export function distanceKm(a, b) {
   const rad = (d) => (d * Math.PI) / 180;
   const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/** Read a numeric custom property (our behavior tunables live in tokens.css). */
+export function cssNumber(el, name, fallback) {
+  const v = parseFloat(getComputedStyle(el).getPropertyValue(name));
+  return Number.isFinite(v) ? v : fallback;
 }

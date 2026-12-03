@@ -21,7 +21,7 @@ v1 does **not** try to prove data quality, connections between events or map acc
 ## 3. Scope
 
 ### In scope (v1)
-- **World map:** a simple, stylized SVG map of Earth (present-day coastlines; no historical borders).
+- **World map:** a simple, stylized SVG map of Earth (present-day coastlines), with a **historical territories layer** from Cliopatria (added 2026-12-03 as a spike; see [docs/territories.md](docs/territories.md)).
 - **Event bubbles:** one per milestone, placed at its approximate location.
 - **Timeline scrubber:**
   - **Compressed time scale:** the deep past is squeezed, recent eras stretched.
@@ -37,7 +37,7 @@ v1 does **not** try to prove data quality, connections between events or map acc
 - Connections between events (lines, arcs, "related milestones").
 - Rich, templated categorizations on each milestone.
 - Curated or hand-written content and editorial overrides (the data model leaves room for them).
-- Historical borders and place names that change over time.
+- Place names that change over time; borders for polities smaller than the simplification cutoff.
 - Mobile/touch-optimized layout (desktop-first, but nothing that blocks touch later).
 - Search, filters by category or region, accounts, saving and sharing.
 - A page per milestone, routing, SEO.
@@ -125,7 +125,7 @@ Claude should raise this proactively when:
 - Visual direction for the map and bubbles: style, color, how much detail on the map? (Claude Design phase.)
 - Exact compression curve for the time scale, and the starting moment.
 - Bubble size: encode importance, event type or nothing?
-- Single-date vs. long events (empires, wars that span decades): points only in v1, or show duration?
+- ~~Single-date vs. long events~~ Decided: events with an end year (3+ years) are spans with a lifetime ring and a timeline bar (see docs/territories.md).
 - Category list for later, and the template for rich milestone details.
 - How connections will be shown once they're in scope.
 - Domain and handle availability for "historrery".

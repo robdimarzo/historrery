@@ -60,6 +60,8 @@ function merge(rows) {
       continue;
     }
     cur.categories.add(r.category);
+    if (r.end != null && (cur.end == null || r.end > cur.end)) cur.end = r.end;
+    cur.partOf ??= r.partOf;
     // Multiple date statements: prefer the most precise, then the earliest.
     if (r.precision > cur.precision || (r.precision === cur.precision && r.year < cur.year)) {
       cur.year = r.year;
@@ -103,18 +105,35 @@ function dedupePlaces(items) {
   return { items: items.filter((r) => !removed.has(r.id)), merges };
 }
 
-// Raw sitelink counts favor modern capitals. A per-category percentile lets a
-// well-known eruption compete with a well-known city.
+// Raw sitelink counts favor modern capitals and Europe (Wikipedia's own bias).
+// rank = average of two percentiles: within the event's category, and within
+// its category *in its region*. So a famous eruption competes with other
+// eruptions, and a famous African battle competes with other African battles.
+// Small category×region groups fall back to the category percentile.
+const MIN_GROUP = 8;
+
 function addRank(items) {
-  const byCat = {};
-  for (const r of items) for (const c of r.categories) (byCat[c] ??= []).push(r.links);
-  for (const list of Object.values(byCat)) list.sort((a, b) => a - b);
+  const groups = {};
+  const push = (k, v) => (groups[k] ??= []).push(v);
+  for (const r of items) {
+    for (const c of r.categories) {
+      push(c, r.links);
+      push(`${c}|${r.region}`, r.links);
+    }
+  }
+  for (const list of Object.values(groups)) list.sort((a, b) => a - b);
   const pct = (list, v) => {
     let lo = 0, hi = list.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; list[mid] < v ? (lo = mid + 1) : (hi = mid); }
     return list.length > 1 ? lo / (list.length - 1) : 1;
   };
-  for (const r of items) r.rank = Math.max(...[...r.categories].map((c) => pct(byCat[c], r.links)));
+  for (const r of items) {
+    r.rank = Math.max(...[...r.categories].map((c) => {
+      const cat = pct(groups[c], r.links);
+      const local = groups[`${c}|${r.region}`];
+      return local.length >= MIN_GROUP ? (cat + pct(local, r.links)) / 2 : cat;
+    }));
+  }
 }
 
 function toEvent(r) {
@@ -122,9 +141,12 @@ function toEvent(r) {
     id: r.id,
     title: r.title,
     year: r.year,
+    end: r.end,
     datePrecision: PRECISION[r.precision] ?? 'unknown',
     lat: +r.lat.toFixed(3),
     lon: +r.lon.toFixed(3),
+    region: r.region,
+    partOf: r.partOf,
     summary: r.description,
     image: r.image,
     importance: r.links,
@@ -157,6 +179,14 @@ async function main() {
     if (r.lat === 0 && r.lon === 0) return dropped.nullIsland++, false;
     return true;
   });
+  for (const r of filtered) {
+    r.region = regionOf(r.lat, r.lon);
+    // Keep an end year only if it makes sense; same-year ends are just points.
+    if (r.end != null && (r.end <= r.year || r.end > MAX_YEAR)) r.end = null;
+    // For cities and sites, "end" means abandonment after centuries or millennia
+    // of occupation. That's not an event; it would stay lit forever. Points only.
+    if ([...r.categories].every((c) => PLACE_LIKE.has(c))) r.end = null;
+  }
   const { items: kept, merges } = dedupePlaces(filtered);
   addRank(kept);
 
@@ -166,6 +196,10 @@ async function main() {
   console.log(`Raw rows: ${raw.length}  →  unique items: ${merged.length}  →  kept: ${events.length}`);
   console.log(`Dropped: ${JSON.stringify(dropped)}  Merged near-duplicate places: ${merges.length}`);
   console.log(`  e.g. ${merges.slice(0, 6).join('; ')}`);
+  const spans = events.filter((e) => e.end != null && e.end - e.year >= 3);
+  const partOf = events.filter((e) => e.partOf).length;
+  console.log(`Long events (≥3 years): ${spans.length}  ·  with "part of": ${partOf}`);
+  console.log(`  longest: ${[...spans].sort((a, b) => b.end - b.year - (a.end - a.year)).slice(0, 5).map((e) => `${e.title} (${e.end - e.year} yrs)`).join('; ')}`);
 
   const N = events.length;
   table('By era', Object.fromEntries(ERAS.map(([, , l]) => [l, events.filter((e) => eraOf(e.year) === l).length])), N);
@@ -191,9 +225,12 @@ async function main() {
   for (const e of events.slice(0, 12)) console.log(`  ${String(e.year).padStart(6)}  ${e.datePrecision.padEnd(10)} ${e.title}  [${e.categories}]`);
   console.log('\nTop by raw sitelinks:');
   for (const e of [...events].sort((a, b) => b.importance - a.importance).slice(0, 8)) console.log(`  ${String(e.year).padStart(6)}  ${String(e.importance).padStart(3)} links  ${e.title}`);
-  console.log('\nSample of rank ≥ 0.98 (top 2% within their category):');
+  console.log('\nSample of rank ≥ 0.98:');
   const top = events.filter((e) => e.rank >= 0.98);
-  for (const e of top.filter((_, i) => i % Math.ceil(top.length / 14) === 0)) console.log(`  ${String(e.year).padStart(6)}  ${e.title}  [${e.categories}]`);
+  for (const e of top.filter((_, i) => i % Math.ceil(top.length / 14) === 0)) console.log(`  ${String(e.year).padStart(6)}  ${e.title}  [${e.categories}] ${e.region}`);
+  const topN = [...events].sort((a, b) => b.rank - a.rank).slice(0, 500);
+  table('Region share of the 500 highest-ranked events', count(topN, (e) => e.region), topN.length);
 }
 
-main();
+// Only run when called directly, so other scripts can import regionOf().
+if (import.meta.url === `file://${process.argv[1]}`) main();

@@ -2,15 +2,9 @@
 // Uses a non-modal <dialog> so the user can keep scrubbing while it's open.
 
 import { store } from '../store.js';
-import { KINDS, distanceKm, eventsInWindow } from '../events.js';
-import { formatYear } from '../time-scale.js';
+import { KINDS, cssNumber, dateLabel, distanceKm, eventsInWindow } from '../events.js';
 
 const kindLabel = Object.fromEntries(KINDS.map((k) => [k.id, k.label]));
-
-function dateLabel(e) {
-  const approx = e.datePrecision === 'century' || e.datePrecision === 'millennium' || e.datePrecision === 'decade';
-  return `${approx ? 'c. ' : ''}${formatYear(e.year)}`;
-}
 
 const thumb = (url) => (url ? `${url}${url.includes('?') ? '&' : '?'}width=640` : null);
 
@@ -52,9 +46,10 @@ class HistoriaShelf extends HTMLElement {
     }
 
     // "Meanwhile, elsewhere": notable events in the same time window, far away.
-    const css = getComputedStyle(this);
-    const half = parseFloat(css.getPropertyValue('--history-window')) || 0.014;
-    const meanwhile = eventsInWindow(this.#events, e.t, half, 200)
+    // For long events, look around their midpoint rather than their start.
+    const half = cssNumber(this, '--history-window', 0.014);
+    const at = e.isSpan ? (e.t + e.tEnd) / 2 : e.t;
+    const meanwhile = eventsInWindow(this.#events, at, half, { max: 200, regionReserve: 1 })
       .map((v) => v.event)
       .filter((o) => o.id !== e.id && distanceKm(o, e) > 1500)
       .slice(0, 5);
@@ -76,7 +71,9 @@ class HistoriaShelf extends HTMLElement {
     `;
     // Text from the dataset goes in via textContent, never as HTML.
     this.#dialog.querySelector('.chip').textContent = kindLabel[e.kind];
-    this.#dialog.querySelector('.shelf-date').textContent = dateLabel(e);
+    this.#dialog.querySelector('.shelf-date').textContent = e.isSpan
+      ? `${dateLabel(e)} · ${(e.end - e.year).toLocaleString('en-US')} years`
+      : dateLabel(e);
     this.#dialog.querySelector('.shelf-title').textContent = e.title;
     this.#dialog.querySelector('.shelf-summary').textContent = e.summary ?? '';
     const list = this.#dialog.querySelector('.meanwhile');

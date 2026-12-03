@@ -7,19 +7,36 @@ Visual explorer of milestones across ~10,000 years of human history: an SVG worl
 **Read `spec.md` first.** Decision history and rationale are in `docs/interview-notes.md`.
 
 ## Current phase
-First prototype built (map + compressed timeline + play + detail shelf). v1 is a proof of concept for the **feel** of scrubbing through time. Don't build connections, curation, historical borders or mobile layouts yet (see spec §3). Data findings: `docs/data-spike.md`.
+Prototype: map + compressed timeline + play + detail shelf, plus long events (spans with lifetime rings) and a **historical territories layer** from Cliopatria (spike). v1 is a proof of concept for the **feel** of scrubbing through time. Don't build connections, curation or mobile layouts yet (see spec §3). Data findings: `docs/data-spike.md`, `docs/territories.md`.
 
 ## Run
 - `npm run dev`: Vite dev server on http://localhost:5173
 - `npm run data:fetch`: re-query Wikidata into `data/raw/` (takes ~5 min; be polite to the endpoint)
 - `npm run data:build`: rebuild `public/data/events.json` and print the coverage report
+- `npm run data:territories`: rebuild `public/data/territories.json` from `data/cliopatria/cliopatria.geojson` (download + unzip from the Cliopatria GitHub repo first; git-ignored)
+
+## Data attribution
+Cliopatria is **CC BY 4.0**: the on-map credit line (Seshat Global History Databank, link, license, "simplified") must stay visible wherever territories are shown.
+
+## Parked: remind the user
+Bring these up when the current work wraps up or when talking about sharing/deploying:
+- **Loading/startup experience** (parked 2026-12-03). Measured: ~41 KB app + 453 KB events + 519 KB territories (gzip); <1 s on normal connections, ~3.5–5.5 s on slow 4G. Ideas discussed: show bubbles without waiting for territories (`Promise.all` in `main.js` blocks on both), lazy-load event details (summary/image/links) for the shelf, split data by era. The user wants to design a *nice* startup experience around this, not just optimize.
+
+
+## Decisions
+- **Territories stay** (2026-12-03), behind a map view switch: Events / Both / Territories (`[data-view]` on `<historia-map>`, default Both, remembered per browser in `localStorage`). Hidden layers skip their DOM work.
+
+## Performance notes
+- Bubbles and territories live in two stacked SVGs (`.map-base`, `.map-bubbles`).
+- Territory redraws are throttled (`--territory-update-ms`); `[data-moving]` on `<historia-map>` disables territory fade-ins while time moves. Animating opacity on many SVG shapes repaints the whole layer every frame.
 
 ## Code map
 - `src/time-scale.js`: year ↔ t (0–1) compression, ticks, eras. Single source of truth for the time axis.
 - `src/store.js`: shared state (`t`, `playing`, `speed`, `selectedId`, `hoveredId`); `EventTarget` 'change' events.
-- `src/events.js`: loading, kinds, windowed queries.
+- `src/events.js`: loading, kinds, spans (`isSpan`, `tEnd`), windowed queries with span share + per-region reserve.
+- `src/projection.js`: the one map projection, shared with `scripts/build-territories.mjs` (territories are pre-projected to SVG paths).
 - `src/components/historia-*.js`: custom elements, **light DOM** (no shadow DOM) so global CSS styles everything.
-- `src/styles/`: `@layer reset, tokens, base, components, utilities`. Behavior tunables (`--history-window`, `--history-max-bubbles`, `--history-play-rate`) live in `tokens.css` and are read by JS.
+- `src/styles/`: `@layer reset, tokens, base, components, utilities`. Behavior tunables (`--history-*`, `--territory-update-ms`) live in `tokens.css` and are read by JS via `cssNumber()`.
 
 ## How we work
 - The user is a strong CSS / design engineer and will hands-on refine the visuals. Keep all styling in CSS files (custom-property tokens, `@layer`), never inline styles or CSS-in-JS. Expose tunable values (timings, sizes, colors) as custom properties.
@@ -28,8 +45,8 @@ First prototype built (map + compressed timeline + play + detail shelf). v1 is a
 
 ## Stack rules
 - Native web, **no frontend framework**: vanilla custom elements, ES modules, modern CSS with progressive enhancement.
-- Allowed libraries so far: `d3-geo` (projection only), Vite (dev server only).
-- Data: static JSON built from Wikidata by a Node script. No backend.
+- Allowed libraries so far: `d3-geo` (projection only), Vite (dev server only). Polygon simplification is our own Douglas–Peucker in `build-territories.mjs` (no mapshaper).
+- Data: static JSON built from Wikidata and Cliopatria by Node scripts. No backend.
 
 ## Framework revisit
 Proactively suggest reconsidering when: hand-written DOM updates in UI-heavy parts get tedious (→ Lit for those components), we need routing / a page per milestone / SEO (→ SvelteKit or Astro), or shared state becomes hard to follow.

@@ -4,37 +4,76 @@ historia-map {
   min-height: 0;
   padding: 0.5rem 1.5rem;
 
-  .map {
+  .map-stack {
+    display: grid;
     width: 100%;
     height: 100%;
   }
+
+  .map {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Bubbles sit on top but only the bubbles catch the pointer, so territories
+     underneath stay hoverable. Separate compositing layers per SVG. */
+  .map-bubbles { pointer-events: none; will-change: transform; }
+  .map-base { will-change: transform; }
+  .bubbles { pointer-events: auto; }
 
   .sphere { fill: var(--color-ocean); }
   .graticule { fill: none; stroke: var(--color-graticule); stroke-width: 0.5; }
   .land { fill: var(--color-land); stroke: var(--color-land-edge); stroke-width: 0.5; }
 
-  /* --strength: 1 at the scrubber's moment → 0 at the window edge (set by JS).
-     --rank: 0–1 notability within the event's category (set by JS). */
+  /* Set by JS on each .bubble:
+     --strength  1 at the scrubber's moment (or anywhere inside a span) → 0 at the window edge
+     --rank      0–1 notability within category and region
+     --progress  spans only: 0 at the start of the event's lifetime → 1 at its end */
   .bubble {
+    --bubble-scale: calc(
+      (var(--bubble-min-scale) + var(--rank) * (var(--bubble-max-scale) - var(--bubble-min-scale)))
+      * (1 - var(--bubble-edge-scale) + var(--strength) * var(--bubble-edge-scale))
+    );
+    opacity: calc(0.15 + var(--strength) * 0.85);
+    cursor: pointer;
+
+    circle {
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(var(--bubble-scale));
+    }
+  }
+
+  .bubble-dot {
     fill: var(--kind-color);
     fill-opacity: 0.78;
     stroke: var(--color-surface);
     stroke-width: 1;
-    opacity: calc(0.15 + var(--strength) * 0.85);
-    transform-box: fill-box;
-    transform-origin: center;
-    transform: scale(calc(
+    transition: fill-opacity 150ms var(--ease-out), stroke 150ms;
+  }
+
+  .bubble:is(.is-hovered, .is-selected) .bubble-dot {
+    fill-opacity: 1;
+    stroke: var(--color-text);
+    stroke-width: 1.5;
+  }
+
+  /* Long events have no extra chrome. They fade in and out slowly
+     (--history-span-fade), are bigger the longer they lasted (--duration), and
+     swell to full size mid-life then shrink toward their fall:
+     sin(progress × 180°) is 0 at the start, 1 halfway, 0 at the end. */
+  .is-span {
+    --span-life: sin(calc(var(--progress, 0) * 180deg));
+    --bubble-scale: calc(
       (var(--bubble-min-scale) + var(--rank) * (var(--bubble-max-scale) - var(--bubble-min-scale)))
       * (1 - var(--bubble-edge-scale) + var(--strength) * var(--bubble-edge-scale))
-    ));
-    cursor: pointer;
-    transition: fill-opacity 150ms var(--ease-out), stroke 150ms;
+      * (1 + var(--span-size-boost) * var(--duration, 0))
+      * (1 - var(--span-swell) + var(--span-swell) * var(--span-life))
+    );
 
-    &.is-hovered, &.is-selected {
-      fill-opacity: 1;
-      stroke: var(--color-text);
-      stroke-width: 1.5;
-    }
+    .bubble-dot { fill-opacity: 0.6; }
+    &:is(.is-hovered, .is-selected) .bubble-dot { fill-opacity: 1; }
   }
 
   .readout {
@@ -60,15 +99,73 @@ historia-map {
     font-variant-numeric: tabular-nums;
   }
 
-  .legend {
+  /* ── Territories ── */
+  .territory {
+    fill: var(--territory-color);
+    fill-opacity: var(--territory-fill-opacity);
+    stroke: var(--territory-color);
+    stroke-opacity: var(--territory-edge-opacity);
+    stroke-width: 0.6;
+    stroke-linejoin: round;
+    transition: opacity var(--territory-fade-in) var(--ease-out), fill-opacity 150ms;
+
+    /* New polities fade in as they rise… */
+    @starting-style { opacity: 0; }
+
+    &:hover { fill-opacity: calc(var(--territory-fill-opacity) + 0.2); }
+  }
+
+  /* …but not while time is moving: hundreds of simultaneous fades would
+     repaint the whole map every frame. */
+  &[data-moving] .territory { transition: none; }
+
+  .territory-label {
+    font-family: var(--font-serif);
+    font-size: 7px;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    fill: var(--color-text);
+    fill-opacity: 0.7;
+    paint-order: stroke;
+    stroke: var(--color-ocean);
+    stroke-width: 2.5px;
+    stroke-opacity: 0.6;
+    pointer-events: none;
+  }
+
+  /* ── Views: [data-view] = events | both | territories ── */
+  &[data-view="events"] :is(.territories, .territory-labels) { display: none; }
+  &[data-view="territories"] :is(.map-bubbles, .legend-kinds) { display: none; }
+
+  /* Legend (left) and credits (right) share one row that wraps when narrow. */
+  .map-footer {
     position: absolute;
-    left: 2.25rem;
-    bottom: 1rem;
+    inset: auto 2.25rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    pointer-events: none;
+
+    > * { pointer-events: auto; }
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .legend-kinds {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1rem;
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
 
     li {
       display: flex;
@@ -84,6 +181,72 @@ historia-map {
       }
     }
   }
+
+  /* Segmented control built from native radios (keyboard: arrow keys). */
+  .view-switch {
+    display: flex;
+    padding: 2px;
+    margin: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background: var(--color-surface);
+
+    legend {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    label {
+      position: relative;
+      cursor: pointer;
+    }
+
+    input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    span {
+      display: block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      color: var(--color-text-muted);
+      font-weight: 500;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+
+    label:hover span { color: var(--color-text); }
+
+    input:checked + span {
+      background: var(--color-text);
+      color: var(--color-surface);
+    }
+
+    input:focus-visible + span {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 1px;
+    }
+  }
+
+  .credits {
+    max-width: 22rem;
+    margin-left: auto;
+    font-size: 0.625rem;
+    line-height: 1.4;
+    text-align: right;
+    color: var(--color-text-muted);
+    opacity: 0.8;
+
+    a { color: inherit; text-underline-offset: 2px; }
+  }
+
+  .tooltip[data-hue] { border-left-color: var(--territory-color); }
 
   .tooltip {
     position: absolute;
