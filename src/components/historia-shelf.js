@@ -15,7 +15,12 @@ class HistoriaShelf extends HTMLElement {
 
   set events(list) {
     this.#events = list;
-    this.#byId = new Map(list.map((e) => [e.id, e]));
+    for (const e of list) this.#byId.set(e.id, e);
+  }
+
+  /** Territory entries: selectable, but not listed under "Meanwhile". */
+  set extraEntries(list) {
+    for (const e of list) this.#byId.set(e.id, e);
   }
 
   connectedCallback() {
@@ -59,18 +64,28 @@ class HistoriaShelf extends HTMLElement {
       <button class="shelf-close" type="button" aria-label="Close">×</button>
       ${img ? `<img class="shelf-image" src="${img}" alt="" loading="lazy">` : ''}
       <div class="shelf-body">
-        <p class="shelf-kicker"><span class="chip" data-kind="${e.kind}"></span><span class="shelf-date"></span></p>
+        <p class="shelf-kicker"><span class="chip"></span><span class="shelf-date"></span></p>
         <h2 id="shelf-title" class="shelf-title"></h2>
         <p class="shelf-summary"></p>
         <p class="shelf-links">
-          ${e.source.wikipedia ? `<a href="${e.source.wikipedia}" target="_blank" rel="noopener">Wikipedia ↗</a>` : ''}
-          <a href="${e.source.wikidata}" target="_blank" rel="noopener">Wikidata ↗</a>
+          ${e.source.wikipedia ? `<a class="link-wikipedia" target="_blank" rel="noopener">Wikipedia ↗</a>` : ''}
+          ${e.source.wikidata ? `<a class="link-wikidata" target="_blank" rel="noopener">Wikidata ↗</a>` : ''}
         </p>
+        ${e.isTerritory ? `<p class="shelf-source">Territory and borders from Cliopatria (Seshat Global History Databank)</p>` : ''}
         ${meanwhile.length ? `<h3 class="shelf-subhead">Meanwhile, elsewhere</h3><ul class="meanwhile"></ul>` : ''}
       </div>
     `;
     // Text from the dataset goes in via textContent, never as HTML.
-    this.#dialog.querySelector('.chip').textContent = kindLabel[e.kind];
+    const chip = this.#dialog.querySelector('.chip');
+    if (e.isTerritory) {
+      chip.textContent = 'Territory';
+      chip.dataset.hue = e.hue;
+    } else {
+      chip.textContent = kindLabel[e.kind];
+      chip.dataset.kind = e.kind;
+    }
+    this.#dialog.querySelector('.link-wikipedia')?.setAttribute('href', e.source.wikipedia);
+    this.#dialog.querySelector('.link-wikidata')?.setAttribute('href', e.source.wikidata);
     this.#dialog.querySelector('.shelf-date').textContent = e.isSpan
       ? `${dateLabel(e)} · ${(e.end - e.year).toLocaleString('en-US')} years`
       : dateLabel(e);

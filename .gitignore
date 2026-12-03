@@ -3,3 +3,4 @@ dist/
 data/raw/
 data/cliopatria/
 .DS_Store
+data/cache/

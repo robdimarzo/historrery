@@ -138,7 +138,10 @@ class HistoriaMap extends HTMLElement {
     this.#markMoving(t);
     const showEvents = this.#view !== 'territories';
     const showTerritories = this.#view !== 'events';
-    if (showTerritories) this.#renderTerritories(year);
+    if (showTerritories) {
+      this.#renderTerritories(year);
+      this.#markSelectedTerritory(selectedId);
+    }
     const keep = new Set();
 
     for (const { event: e, strength } of visible) {
@@ -324,16 +327,23 @@ class HistoriaMap extends HTMLElement {
     const fmt = (y) => formatYear(y < 0 ? y + 1 : y); // Cliopatria → astronomical
     this.#tipSource = 'territory';
     this.#showTooltip({ title: polity.n, sub: `${fmt(polity.f)} – ${fmt(polity.t)}`, x: ev.clientX, y: ev.clientY - 6, hue: polity.h });
-    // If Wikidata links this territory to one of our events, light it up too.
-    store.set({ hoveredId: this.#events.some((e) => e.id === polity.w) ? polity.w : null });
+    // Its linked event's id, or its own territory entry id ("T<index>"):
+    // either way the timeline shows its lifetime.
+    store.set({ hoveredId: this.#territories.selectIds[el.dataset.p] });
   };
 
   #onTerritoryClick = (ev) => {
     const el = ev.target.closest('.territory');
-    if (!el) return;
-    const w = this.#territories.polities[el.dataset.p].w;
-    if (this.#events.some((e) => e.id === w)) store.set({ selectedId: w });
+    if (el) store.set({ selectedId: this.#territories.selectIds[el.dataset.p] });
   };
+
+  // Highlight the territory whose event or entry is selected.
+  #markSelectedTerritory(selectedId) {
+    if (!this.#territories) return;
+    for (const [p, shape] of this.#shapes) {
+      shape.el.classList.toggle('is-selected', selectedId != null && this.#territories.selectIds[p] === selectedId);
+    }
+  }
 
   #onOut = (ev) => {
     if (ev.target.closest('.bubble, .territory')) this.#hideTooltip();

@@ -35,6 +35,8 @@ Bring these up when the current work wraps up or when talking about sharing/depl
 - `src/store.js`: shared state (`t`, `playing`, `speed`, `selectedId`, `hoveredId`); `EventTarget` 'change' events.
 - `src/events.js`: loading, kinds, spans (`isSpan`, `tEnd`), windowed queries with span share + per-region reserve.
 - `src/projection.js`: the one map projection, shared with `scripts/build-territories.mjs` (territories are pre-projected to SVG paths).
+- `src/territories.js`: loads territories; every polity is selectable. Polities whose Wikidata ID matches an event select that event; the rest get an event-shaped entry with id `T<index>` (`isTerritory: true`) used by the shelf and timeline span bar (not by bubbles or "Meanwhile").
+- `src/regions.js`: rough lat/lon → region, shared by build scripts and the browser.
 - `src/components/historia-*.js`: custom elements, **light DOM** (no shadow DOM) so global CSS styles everything.
 - `src/styles/`: `@layer reset, tokens, base, components, utilities`. Behavior tunables (`--history-*`, `--territory-update-ms`) live in `tokens.css` and are read by JS via `cssNumber()`.
 

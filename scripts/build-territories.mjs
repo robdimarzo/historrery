@@ -7,17 +7,22 @@
 // Usage: npm run data:territories
 //
 // Output: public/data/territories.json
-//   polities: [{ n: name, w: wikidata id, wp: wikipedia title, f: from, t: to, h: palette slot }]
+//   polities: [{ n: name, w: wikidata id, wp: wikipedia title, f: from, t: to, h: palette slot,
+//                ll: [lon, lat] centroid of its largest extent, s?: summary, i?: image (from Wikidata) }]
 //   paths:    [svg path string, ...]  (deduplicated; many snapshots share a shape)
 //   rows:     [{ p: polity index, f: from, t: to, d: path index, c?: [labelX, labelY] }]
 // Years are Cliopatria's: negative = BCE, no year 0 (so -1 = 1 BCE).
 
-import { readFile, writeFile } from 'node:fs/promises';
-import { geoArea, geoPath } from 'd3-geo';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { geoArea, geoCentroid, geoPath } from 'd3-geo';
 import { makeProjection } from '../src/projection.js';
 
 const SRC = new URL('../data/cliopatria/cliopatria.geojson', import.meta.url);
 const OUT = new URL('../public/data/territories.json', import.meta.url);
+// Wikidata descriptions/images, cached so rebuilding doesn't re-query.
+const DETAILS_CACHE = new URL('../data/cache/polity-details.json', import.meta.url);
+const ENDPOINT = 'https://query.wikidata.org/sparql';
+const USER_AGENT = 'historrery-data-spike/0.1 (personal research prototype)';
 
 const TOLERANCE_DEG = 0.3;      // Douglas–Peucker tolerance (~33 km); 1 map px ≈ 0.37°, so this is sub-pixel
 const MIN_RING_DEG2 = 0.15;     // drop islands/slivers smaller than this (~1,800 km² at the equator)
@@ -83,6 +88,40 @@ function cleanGeometry(g) {
 
 const hash = (s) => [...s].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7) >>> 0;
 
+// ── Wikidata details (description + image) for every polity ─────────────────
+
+async function fetchDetails(qids) {
+  let cache = {};
+  try { cache = JSON.parse(await readFile(DETAILS_CACHE, 'utf8')); } catch {}
+  const missing = qids.filter((q) => !(q in cache));
+  for (let i = 0; i < missing.length; i += 150) {
+    const batch = missing.slice(i, i + 150);
+    const query = `
+SELECT ?item ?desc ?image WHERE {
+  VALUES ?item { ${batch.map((q) => `wd:${q}`).join(' ')} }
+  OPTIONAL { ?item schema:description ?desc FILTER(LANG(?desc) = "en") }
+  OPTIONAL { ?item wdt:P18 ?image }
+}`;
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/sparql-results+json', 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ query }),
+    });
+    if (!res.ok) throw new Error(`Wikidata HTTP ${res.status}`);
+    for (const q of batch) cache[q] ??= {};
+    for (const b of (await res.json()).results.bindings) {
+      const q = b.item.value.split('/').pop();
+      cache[q].s ??= b.desc?.value;
+      cache[q].i ??= b.image?.value;
+    }
+    process.stdout.write(`  details ${Math.min(i + 150, missing.length)}/${missing.length}\r`);
+    await new Promise((r) => setTimeout(r, 1000)); // be polite
+  }
+  await mkdir(new URL('.', DETAILS_CACHE), { recursive: true });
+  await writeFile(DETAILS_CACHE, JSON.stringify(cache));
+  return cache;
+}
+
 // ── Build ────────────────────────────────────────────────────────────────────
 
 const t0 = Date.now();
@@ -111,6 +150,12 @@ for (const f of features.filter((f) => f.properties.Type === 'POLITY' && f.geome
   }
   polities[p].f = Math.min(polities[p].f, FromYear);
   polities[p].t = Math.max(polities[p].t, ToYear);
+  // Remember where the polity was at its largest: used to place it on the globe
+  // for "meanwhile, elsewhere" distances.
+  if (!(polities[p].maxArea >= Area)) {
+    polities[p].maxArea = Area;
+    polities[p].ll = geoCentroid(geometry).map((v) => +v.toFixed(2));
+  }
 
   let di = pathIndex.get(d);
   if (di == null) (di = paths.push(d) - 1), pathIndex.set(d, di);
@@ -124,6 +169,16 @@ for (const f of features.filter((f) => f.properties.Type === 'POLITY' && f.geome
 }
 
 rows.sort((a, b) => a.f - b.f);
+
+const details = await fetchDetails([...new Set(polities.map((p) => p.w).filter(Boolean))]);
+for (const p of polities) {
+  delete p.maxArea;
+  const d = details[p.w];
+  if (d?.s) p.s = d.s;
+  if (d?.i) p.i = d.i;
+}
+console.log(`\nWith summary: ${polities.filter((p) => p.s).length}/${polities.length}  with image: ${polities.filter((p) => p.i).length}`);
+
 const json = JSON.stringify({ source: 'Cliopatria (Seshat Global History Databank), CC BY 4.0', polities, paths, rows });
 await writeFile(OUT, json);
 

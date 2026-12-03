@@ -3,6 +3,9 @@
 // Usage: node scripts/build-events.mjs
 
 import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { regionOf } from '../src/regions.js';
+
+export { regionOf };
 
 const RAW_DIR = new URL('../data/raw/', import.meta.url);
 const OUT_FILE = new URL('../public/data/events.json', import.meta.url);
@@ -11,21 +14,6 @@ const MIN_YEAR = -10000;
 const MAX_YEAR = new Date().getFullYear();
 
 const PRECISION = { 6: 'millennium', 7: 'century', 8: 'decade', 9: 'year', 10: 'month', 11: 'day' };
-
-// Very rough lat/lon boxes. Good enough to spot coverage gaps, not for display.
-export function regionOf(lat, lon) {
-  if (lon < -30) return 'Americas';
-  if (lon > 110 && lat < -10) return 'Oceania';
-  if (lon > 150 || lon < -150) return 'Oceania';
-  if (lat >= 35 && lon >= -25 && lon < 40 && !(lat < 42 && lon >= 26)) return 'Europe';
-  if (lat >= 12 && lat < 42 && lon >= 26 && lon < 63) return 'Middle East';
-  if (lat < 37 && lon >= -20 && lon < 52) return 'Africa';
-  if (lat < 37 && lon >= 60 && lon < 92) return 'South Asia';
-  if (lat < 24 && lon >= 92 && lon <= 150) return 'Southeast Asia';
-  if (lon >= 92 && lon <= 150) return 'East Asia';
-  if (lat >= 37 && lon >= 40) return 'Central & North Asia';
-  return 'Other';
-}
 
 const ERAS = [
   [-10000, -3000, '10000–3000 BCE'],

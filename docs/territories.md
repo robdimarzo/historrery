@@ -29,7 +29,9 @@ The user wanted (1) more variety outside Europe, (2) a way to show events that l
 - `scripts/build-territories.mjs` drops Cliopatria's RELATION overlays and simplifies polygons (Douglas–Peucker, 0.3°). It also removes slivers, fixes winding for d3's spherical math, and pre-projects to SVG paths with the shared projection.
 - Output: 1,491 polities, 8,586 unique shapes, 4.6 MB (540 KB gzipped).
 - The map shows the snapshot valid for the current year, labels large territories, and fades new ones in when time settles.
-- Hover shows the name and lifetime. If the polity's Wikidata ID matches one of our events, hover/click also highlights or opens that event.
+- Hover shows the name and lifetime; the timeline shows its lifetime bar.
+- **Every territory is clickable** (since 2026-12-03). Only 755 of 1,491 polities match one of our events by Wikidata ID; those open the event. The rest (e.g. Indus Valley Civilization, Early Dynastic Egypt) open a territory entry built from Cliopatria plus a Wikidata description/image fetched at build time (cached in `data/cache/`). 1,484 have a summary, 446 an image.
+- The selected territory is outlined on the map.
 
 ## Known issues / next
 - **File size:** split territories by era and load lazily before shipping.

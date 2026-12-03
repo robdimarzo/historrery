@@ -15,8 +15,13 @@ class HistoriaTimeline extends HTMLElement {
   #lastFrame = 0;
   #byId = new Map();
 
+  /** Territory entries: looked up for the span bar, but not part of the density strip. */
+  set extraEntries(list) {
+    for (const e of list) this.#byId.set(e.id, e);
+  }
+
   set events(list) {
-    this.#byId = new Map(list.map((e) => [e.id, e]));
+    for (const e of list) this.#byId.set(e.id, e);
     // Event density along the (compressed) axis, sqrt-scaled so quiet eras stay visible.
     const bins = new Array(DENSITY_BINS).fill(0);
     for (const e of list) bins[Math.min(DENSITY_BINS - 1, Math.floor(e.t * DENSITY_BINS))]++;

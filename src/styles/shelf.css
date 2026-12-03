@@ -67,6 +67,16 @@ historia-shelf {
   font-weight: 600;
 }
 
+.chip[data-hue] {
+  background: oklch(from var(--territory-color) l c h / 0.18);
+  color: var(--territory-color);
+}
+
+.shelf-source {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
 .shelf-title {
   font-family: var(--font-serif);
   font-size: var(--text-l);

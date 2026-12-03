@@ -112,7 +112,16 @@ historia-map {
     /* New polities fade in as they rise… */
     @starting-style { opacity: 0; }
 
+    cursor: pointer;
+
     &:hover { fill-opacity: calc(var(--territory-fill-opacity) + 0.2); }
+
+    &.is-selected {
+      fill-opacity: calc(var(--territory-fill-opacity) + 0.3);
+      stroke: var(--color-text);
+      stroke-opacity: 1;
+      stroke-width: 1.2;
+    }
   }
 
   /* …but not while time is moving: hundreds of simultaneous fades would
