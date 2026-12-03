@@ -1,5 +1,5 @@
 {
-  "_about": "Hand corrections applied by scripts/build-events.mjs on top of Wikidata. 'include' lists items fetched by ID (scripts/fetch-wikidata.mjs) with the category they get. 'fix' overrides fields of one item: drop, title, year, end (null clears it), precision (year/decade/century/millennium), lat + lon. Every fix needs a 'why'. Years are astronomical (1 BCE = 0).",
+  "_about": "Hand corrections applied by scripts/build-events.mjs on top of Wikidata. 'include' lists items fetched by ID (scripts/fetch-wikidata.mjs) with the category they get. 'fix' overrides fields of one item: drop, title, year, end (null clears it), precision (year/decade/century/millennium), lat + lon, dateRole (founded/built/protected: what a place's date means in the shelf). Every fix needs a 'why'. Years are astronomical (1 BCE = 0).",
 
   "include": {
     "Q12562": "movement",
@@ -37,6 +37,15 @@
     "Q2646216": { "lat": 23.17, "lon": 89.21, "why": "No location in Wikidata. Placed at Jessore, Bengal, where it broke out (1817)." },
     "Q2646343": { "lat": 23.17, "lon": 89.21, "why": "No location in Wikidata. Placed in Bengal, where it began like the first pandemic." },
     "Q668811": { "lat": 23.17, "lon": 89.21, "why": "No location in Wikidata. Placed in Bengal, where it began." },
-    "Q1134220": { "lat": 50.45, "lon": 30.52, "why": "No location in Wikidata. Placed at Kyiv, sacked in 1240." }
+    "Q1134220": { "lat": 50.45, "lon": 30.52, "why": "No location in Wikidata. Placed at Kyiv, sacked in 1240." },
+
+    "Q131013": { "dateRole": "built", "why": "Description mentions 'the city of Athens'; the date is the citadel's construction." },
+    "Q281330": { "dateRole": "built", "why": "A wall; the description mentions the city it surrounds." },
+    "Q2918723": { "dateRole": "built", "why": "A wall; the description mentions the Old City." },
+    "Q1046414": { "dateRole": "built", "why": "A house; 'Mexico City' in the description reads as a settlement." },
+    "Q9850285": { "dateRole": "built", "why": "1943 is when the ensemble was built (inscribed 2016), not a protection date." },
+    "Q1026431": { "dateRole": "founded", "why": "1863 is the ashram's founding, not its World Heritage listing (2023)." },
+    "Q4396797": { "dateRole": "founded", "why": "An army post established in 1862; 'Island' in the description is not a natural site." },
+    "Q2592613": { "dateRole": "protected", "why": "1975 is when the old town became a state historical-architectural reserve." }
   }
 }

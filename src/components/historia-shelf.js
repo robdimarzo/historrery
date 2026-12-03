@@ -2,7 +2,7 @@
 // Uses a non-modal <dialog> so the user can keep scrubbing while it's open.
 
 import { store } from '../store.js';
-import { KINDS, cssNumber, dateLabel, distanceKm, eventsInWindow } from '../events.js';
+import { KINDS, cssNumber, dateLabel, distanceKm, eventsInWindow, longDateLabel } from '../events.js';
 
 const kindLabel = Object.fromEntries(KINDS.map((k) => [k.id, k.label]));
 
@@ -86,9 +86,7 @@ class HistoriaShelf extends HTMLElement {
     }
     this.#dialog.querySelector('.link-wikipedia')?.setAttribute('href', e.source.wikipedia);
     this.#dialog.querySelector('.link-wikidata')?.setAttribute('href', e.source.wikidata);
-    this.#dialog.querySelector('.shelf-date').textContent = e.isSpan
-      ? `${dateLabel(e)} · ${(e.end - e.year).toLocaleString('en-US')} years`
-      : dateLabel(e);
+    this.#dialog.querySelector('.shelf-date').textContent = longDateLabel(e);
     this.#dialog.querySelector('.shelf-title').textContent = e.title;
     this.#dialog.querySelector('.shelf-summary').textContent = e.summary ?? '';
     const list = this.#dialog.querySelector('.meanwhile');

@@ -119,10 +119,34 @@ function applyFixes(items, fixes) {
     if ('end' in fix) r.end = fix.end;
     if (fix.precision) r.precision = PRECISION_CODE[fix.precision];
     if ('lat' in fix) [r.lat, r.lon, r.fixedPlace] = [fix.lat, fix.lon, true];
+    if (fix.dateRole) r.dateRole = fix.dateRole;
     r.curated = true;
     applied.add(id);
   }
   return { applied, missing };
+}
+
+// Place items are dated by Wikidata "inception" (P571), which means different
+// things: a city's founding, a building's construction, or (for parks, reserves
+// and natural sites) the year it was protected or inscribed. The shelf says which.
+// Heuristic on title + description; curation.json "dateRole" overrides it.
+const PROTECTED_WORDS = /\b(parks?|reserves?|protected|sanctuary|national monument|conservation area|biosphere|wilderness|world heritage|unesco)\b/i;
+// Natural features: matched in the title, or as the head of the description
+// ("coral reef in…", not "church in the Valley of…").
+const NATURAL_WORDS = /\b(fjord|island|reef|delta|mountains?|mountain range|lakes?|forests?|rainforests?|glacier|cave|valley|desert|wetland|region|area)\b/i;
+const PROTECTED_SINCE = 1850; // nothing earlier is a protection date
+const SETTLEMENT_WORDS = /\b(city|town|settlement|village|capital|municipality|prefecture|historic cent(re|er)|old town|port)\b/i;
+
+function dateRoleOf(r) {
+  if (r.dateRole) return r.dateRole;
+  const c = r.categories;
+  if (c.has('city') || c.has('ancientcity')) return 'founded';
+  if (!c.has('heritage') && !c.has('archaeology')) return null;
+  const desc = r.description ?? '';
+  const head = desc.split(/\s(?:in|on|of|at|near|along|located|between|and)\s/i)[0];
+  if (r.year >= PROTECTED_SINCE
+    && (PROTECTED_WORDS.test(`${r.title} ${desc}`) || NATURAL_WORDS.test(`${r.title} ${head}`))) return 'protected';
+  return SETTLEMENT_WORDS.test(head) ? 'founded' : 'built';
 }
 
 // Place-like items (a city, its archaeological tell, its heritage listing) often
@@ -197,6 +221,7 @@ function toEvent(r) {
     year: r.year,
     end: r.end,
     datePrecision: PRECISION[r.precision] ?? 'unknown',
+    ...(dateRoleOf(r) && { dateRole: dateRoleOf(r) }),
     lat: +r.lat.toFixed(3),
     lon: +r.lon.toFixed(3),
     region: r.region,
