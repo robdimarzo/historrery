@@ -20,7 +20,14 @@ Cliopatria is **CC BY 4.0**: the on-map credit line (Seshat Global History Datab
 
 ## Parked: remind the user
 Bring these up when the current work wraps up or when talking about sharing/deploying:
+- **Unfinished "long and wide events" suggestions** (from 2026-12-03; the user wants to revisit all of them):
+  - **Wars as soft areas** drawn around their battles. Battles link to wars via `partOf` (Wikidata P361), already in `events.json` (1,893 events have it).
+  - **Borderless cultures as soft, feathered circles** (Jōmon, Nok, Natufian, Indus-era cultures before Cliopatria's 3400 BCE start). Wikidata has ~170 archaeological cultures/civilizations with date ranges; soft edges signal the fuzziness on purpose (a styling job for the user).
+  - **Targeted Wikidata queries** for dynasties and kingdoms in Africa, the Americas and Southeast Asia, to improve balance beyond Europe.
+  - **Movement** (migrations, campaigns, trade routes) belongs to the later *connections* feature.
+  - Done already: long events (fade/growth, timeline bar; the lifetime ring was tried and removed at the user's request), territories, rank by region, per-region slots.
 - **Loading/startup experience** (parked 2026-12-03). Measured: ~41 KB app + 453 KB events + 519 KB territories (gzip); <1 s on normal connections, ~3.5–5.5 s on slow 4G. Ideas discussed: show bubbles without waiting for territories (`Promise.all` in `main.js` blocks on both), lazy-load event details (summary/image/links) for the shelf, split data by era. The user wants to design a *nice* startup experience around this, not just optimize.
+- **"Summarize this moment" feature** (parked 2026-12-03, until the data is refined). AI summaries of what was going on in the world at the playhead, with threads (cause → effect) between events. Spike and findings: `docs/summary-spike.md`. Leaning: pre-generated at build time (no backend), ~70 stops along the compressed timeline (step 0.014, half-overlapping), outside knowledge allowed but links only to our own events. UI idea: live headline caption over the map that opens a summary mode in the shelf; arcs for threads later.
 
 
 ## Decisions
@@ -37,6 +44,7 @@ Bring these up when the current work wraps up or when talking about sharing/depl
 - `src/projection.js`: the one map projection, shared with `scripts/build-territories.mjs` (territories are pre-projected to SVG paths).
 - `src/territories.js`: loads territories; every polity is selectable. Polities whose Wikidata ID matches an event select that event; the rest get an event-shaped entry with id `T<index>` (`isTerritory: true`) used by the shelf and timeline span bar (not by bubbles or "Meanwhile").
 - `src/regions.js`: rough lat/lon → region, shared by build scripts and the browser.
+- `data/curation.json`: hand corrections on top of Wikidata (drops, dates, positions, hand-picked items), each with a `why`. Applied by `build-events.mjs`; tracked in git.
 - `src/components/historia-*.js`: custom elements, **light DOM** (no shadow DOM) so global CSS styles everything.
 - `src/styles/`: `@layer reset, tokens, base, components, utilities`. Behavior tunables (`--history-*`, `--territory-update-ms`) live in `tokens.css` and are read by JS via `cssNumber()`.
 

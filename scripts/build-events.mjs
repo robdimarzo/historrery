@@ -9,11 +9,13 @@ export { regionOf };
 
 const RAW_DIR = new URL('../data/raw/', import.meta.url);
 const OUT_FILE = new URL('../public/data/events.json', import.meta.url);
+const CURATION = new URL('../data/curation.json', import.meta.url);
 
 const MIN_YEAR = -10000;
 const MAX_YEAR = new Date().getFullYear();
 
 const PRECISION = { 6: 'millennium', 7: 'century', 8: 'decade', 9: 'year', 10: 'month', 11: 'day' };
+const PRECISION_CODE = Object.fromEntries(Object.entries(PRECISION).map(([k, v]) => [v, Number(k)]));
 
 const ERAS = [
   [-10000, -3000, '10000–3000 BCE'],
@@ -29,12 +31,16 @@ const ERAS = [
 ];
 const eraOf = (y) => ERAS.find(([a, b]) => y >= a && y < b)?.[2] ?? 'out of range';
 
-async function loadRaw() {
+async function loadRaw(curation) {
   const files = (await readdir(RAW_DIR)).filter((f) => f.endsWith('.json'));
   const all = [];
   for (const f of files) {
     const { category, rows } = JSON.parse(await readFile(new URL(f, RAW_DIR), 'utf8'));
-    for (const r of rows) all.push({ ...r, category: category.id });
+    for (const r of rows) {
+      // Hand-picked items carry the category curation.json gives them.
+      const cat = category.include ? curation.include?.[r.id] : category.id;
+      if (cat) all.push({ ...r, category: cat });
+    }
   }
   return all;
 }
@@ -43,11 +49,13 @@ function merge(rows) {
   const byId = new Map();
   for (const r of rows) {
     const cur = byId.get(r.id);
+    const coord = r.lat == null ? null : [r.lat, r.lon];
     if (!cur) {
-      byId.set(r.id, { ...r, categories: new Set([r.category]) });
+      byId.set(r.id, { ...r, categories: new Set([r.category]), coords: coord ? [coord] : [] });
       continue;
     }
     cur.categories.add(r.category);
+    if (coord && !cur.coords.some(([a, b]) => a === coord[0] && b === coord[1])) cur.coords.push(coord);
     if (r.end != null && (cur.end == null || r.end > cur.end)) cur.end = r.end;
     cur.partOf ??= r.partOf;
     // Multiple date statements: prefer the most precise, then the earliest.
@@ -57,6 +65,47 @@ function merge(rows) {
     }
   }
   return [...byId.values()];
+}
+
+// Items without their own coordinate get one row per location (Wikidata P276),
+// e.g. World War I: Europe, Africa, the Atlantic… Taking the first row put it in
+// the Congo. Use the medoid instead: the listed location closest to all the
+// others. Obvious misses are corrected by hand in data/curation.json.
+function medoid(coords) {
+  if (coords.length <= 2) return coords[0];
+  let best = coords[0], bestSum = Infinity;
+  for (const p of coords) {
+    const sum = coords.reduce((acc, q) => acc + km({ lat: p[0], lon: p[1] }, { lat: q[0], lon: q[1] }), 0);
+    if (sum < bestSum) [best, bestSum] = [p, sum];
+  }
+  return best;
+}
+
+// Wikidata sometimes has no English label even when there's an English article
+// (Caral). Fall back to the article title.
+function titleOf(r) {
+  if (r.title && !/^Q\d+$/.test(r.title)) return r.title;
+  if (!r.wikipedia) return null;
+  return decodeURIComponent(r.wikipedia.split('/wiki/')[1] ?? '').replace(/_/g, ' ') || null;
+}
+
+/** Apply data/curation.json "fix" entries. Returns the ids it changed. */
+function applyFixes(items, fixes) {
+  const byId = new Map(items.map((r) => [r.id, r]));
+  const applied = new Set(), missing = [];
+  for (const [id, fix] of Object.entries(fixes)) {
+    const r = byId.get(id);
+    if (!r) { missing.push(id); continue; }
+    if (fix.drop) r.drop = true;
+    if (fix.title) r.title = fix.title;
+    if ('year' in fix) r.year = fix.year;
+    if ('end' in fix) r.end = fix.end;
+    if (fix.precision) r.precision = PRECISION_CODE[fix.precision];
+    if ('lat' in fix) [r.lat, r.lon, r.fixedPlace] = [fix.lat, fix.lon, true];
+    r.curated = true;
+    applied.add(id);
+  }
+  return { applied, missing };
 }
 
 // Place-like items (a city, its archaeological tell, its heritage listing) often
@@ -141,7 +190,7 @@ function toEvent(r) {
     rank: +r.rank.toFixed(3),
     categories: [...r.categories],
     source: { wikidata: `https://www.wikidata.org/wiki/${r.id}`, wikipedia: r.wikipedia },
-    curated: false,
+    curated: Boolean(r.curated),
   };
 }
 
@@ -157,12 +206,21 @@ function table(title, counts, total) {
 const count = (items, fn) => items.reduce((acc, x) => ((acc[fn(x)] = (acc[fn(x)] ?? 0) + 1), acc), {});
 
 async function main() {
-  const raw = await loadRaw();
+  const curation = JSON.parse(await readFile(CURATION, 'utf8'));
+  const raw = await loadRaw(curation);
   const merged = merge(raw);
+  for (const r of merged) {
+    r.title = titleOf(r);
+    [r.lat, r.lon] = medoid(r.coords) ?? [null, null];
+  }
+  const { applied, missing } = applyFixes(merged, curation.fix ?? {});
 
-  const dropped = { noLabel: 0, outOfRange: 0, nullIsland: 0 };
+  const dropped = { curated: 0, noLabel: 0, noPlace: 0, outOfRange: 0, nullIsland: 0 };
+  const unplaced = [];
   const filtered = merged.filter((r) => {
-    if (!r.title || /^Q\d+$/.test(r.title)) return dropped.noLabel++, false;
+    if (r.drop) return dropped.curated++, false;
+    if (!r.title) return dropped.noLabel++, false;
+    if (r.lat == null) return unplaced.push(r), dropped.noPlace++, false;
     if (r.year < MIN_YEAR || r.year > MAX_YEAR) return dropped.outOfRange++, false;
     if (r.lat === 0 && r.lon === 0) return dropped.nullIsland++, false;
     return true;
@@ -184,6 +242,11 @@ async function main() {
   console.log(`Raw rows: ${raw.length}  →  unique items: ${merged.length}  →  kept: ${events.length}`);
   console.log(`Dropped: ${JSON.stringify(dropped)}  Merged near-duplicate places: ${merges.length}`);
   console.log(`  e.g. ${merges.slice(0, 6).join('; ')}`);
+  console.log(`Curation: ${applied.size} fixes applied${missing.length ? `; not in the data (stale?): ${missing.join(', ')}` : ''}`);
+  if (unplaced.length) {
+    const top = unplaced.sort((a, b) => b.links - a.links).slice(0, 10);
+    console.log(`No coordinates (add lat/lon in data/curation.json to include): ${top.map((r) => `${r.title} ${r.id}`).join('; ')}`);
+  }
   const spans = events.filter((e) => e.end != null && e.end - e.year >= 3);
   const partOf = events.filter((e) => e.partOf).length;
   console.log(`Long events (≥3 years): ${spans.length}  ·  with "part of": ${partOf}`);

@@ -6,9 +6,10 @@ import { formatYear, yearToT } from './time-scale.js';
 const KIND = {
   battle: 'conflict', siege: 'conflict', war: 'conflict', massacre: 'conflict',
   revolution: 'conflict', assassination: 'conflict',
-  treaty: 'politics', state: 'politics', historical: 'politics',
+  genocide: 'conflict', invasion: 'conflict', conquest: 'conflict',
+  treaty: 'politics', state: 'politics', historical: 'politics', movement: 'politics',
   city: 'place', heritage: 'place', archaeology: 'place', ancientcity: 'place',
-  earthquake: 'nature', eruption: 'nature',
+  earthquake: 'nature', eruption: 'nature', pandemic: 'nature',
 };
 
 export const KINDS = [

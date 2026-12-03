@@ -23,3 +23,12 @@ Full numbers: [`data/coverage-report.txt`](../data/coverage-report.txt). Re-run 
 - `scripts/fetch-wikidata.mjs` → `data/raw/<category>.json` (git-ignored; re-fetchable)
 - `scripts/build-events.mjs` → merge, filter, dedupe, rank → `public/data/events.json` + coverage report
 - Categories, thresholds and dedupe rules are all at the top of those two files.
+- `data/curation.json` holds hand corrections, each with a `why`: drops, dates, spans and positions (`fix`), plus items fetched by ID (`include`). The build prints which fixes it applied, which IDs no longer exist in the data, and notable items it dropped for lack of coordinates (add `lat`/`lon` in `fix` to place them).
+
+## Data refinement (2026-12-03)
+Findings from the summary spike ([summary-spike.md](summary-spike.md)), fixed:
+- **Missing kinds of events:** new categories pandemic, genocide, invasion and conquest (about 130 events, e.g. Black Death, Armenian Genocide, Norman conquest of England, Mongol invasions of Japan). Pandemics count as "Natural events"; genocides, invasions and conquests as "Conflict". The Reformation and Counter-Reformation are hand-picked (`include`) as category `movement`.
+- **Items without an English label** (Caral) now fall back to the English Wikipedia title.
+- **Multi-location events** (no coordinate of their own, one row per location) took the first location: World War I sat in the Congo. They now use the medoid of their locations, and global wars are placed by hand.
+- **Regions:** the North African coast and everything west of the Red Sea (Egypt, Sudan, Eritrea) now count as Africa; Cape Verde and the western Indian Ocean islands too; Turkmenistan/Uzbekistan as Central Asia. Africa went from 358 to 504 events.
+- **Bad dates and umbrella spans:** Bamyan, Ivanovo, Meroë and Tamna corrected; "Persian Empire" (550 BCE–1979) and "Chinese Empire" dropped.

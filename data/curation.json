@@ -1,0 +1,42 @@
+{
+  "_about": "Hand corrections applied by scripts/build-events.mjs on top of Wikidata. 'include' lists items fetched by ID (scripts/fetch-wikidata.mjs) with the category they get. 'fix' overrides fields of one item: drop, title, year, end (null clears it), precision (year/decade/century/millennium), lat + lon. Every fix needs a 'why'. Years are astronomical (1 BCE = 0).",
+
+  "include": {
+    "Q12562": "movement",
+    "Q128168": "movement",
+    "Q178275": "pandemic"
+  },
+
+  "fix": {
+    "Q83311": { "drop": true, "why": "Umbrella item for every Iranian state up to 1979; the Achaemenid, Sasanian and Safavid empires are separate events." },
+    "Q12060881": { "drop": true, "why": "Umbrella item 'Chinese Empire' (221 BCE–1912); the individual dynasties are separate events." },
+
+    "Q214495": { "year": 100, "precision": "century", "why": "Wikidata says 2800 BCE. Bamyan is first known as a Buddhist centre under the Kushans, 1st–2nd century CE." },
+    "Q503387": { "year": 1220, "precision": "decade", "why": "Wikidata says 13 CE, a typo for the 13th century. The first hermit monks carved cells here in the 1220s." },
+    "Q5780": { "year": -590, "end": 350, "precision": "century", "why": "Wikidata gives 2500–1500 BCE. Meroë was the capital of Kush from c. 590 BCE until c. 350 CE." },
+    "Q28057": { "year": 476, "precision": "year", "why": "2337 BCE is the founding legend. Tamna first appears in records in 476 CE, sending tribute to Baekje." },
+
+    "Q361": { "lat": 53.5, "lon": 15.5, "why": "Wikidata lists ten locations; the first was the centre of Africa. Placed in Europe, the main theatre (one of its listed locations)." },
+    "Q362": { "lat": 53.5, "lon": 15.5, "why": "Wikidata lists 21 locations; the first was the centre of Africa. Placed in Europe (one of its listed locations)." },
+    "Q40949": { "lat": 39.95, "lon": -75.17, "why": "Locations include Europe and the open Atlantic. Placed at Philadelphia, seat of the Continental Congress." },
+    "Q150701": { "lat": 53.5, "lon": 15.5, "why": "First listed location was South America. Placed in Europe, the main theatre (one of its listed locations)." },
+    "Q282135": { "lat": 40.4, "lon": -3.7, "why": "First listed location was the open Atlantic. Placed in Castile (one of its listed locations)." },
+    "Q79911": { "lat": 55.75, "lon": 37.62, "why": "First listed location was Mongolia. Placed at Moscow, the Bolshevik capital." },
+    "Q2116320": { "lat": 38.95, "lon": 20.77, "why": "Listed locations put it in Anatolia or Libya. Placed at Actium, where it was decided (31 BCE)." },
+    "Q179975": { "lat": 36, "lon": 106, "why": "First listed location was Myanmar. Placed in China (one of its listed locations)." },
+
+    "Q12562": { "lat": 51.87, "lon": 12.65, "why": "No coordinates in Wikidata. Placed at Wittenberg, where Luther published the Ninety-five Theses (1517)." },
+    "Q128168": { "lat": 46.07, "lon": 11.12, "why": "No coordinates in Wikidata. Placed at Trento, seat of the Council of Trent." },
+    "Q178275": { "lat": 39.1, "lon": -96.8, "why": "No location in Wikidata. Placed at Camp Funston, Kansas, among the earliest documented outbreaks (March 1918)." },
+    "Q12199": { "lat": -4.32, "lon": 15.31, "why": "No location in Wikidata. Placed at Kinshasa, where the earliest confirmed HIV sample (1959) comes from." },
+    "Q821711": { "lat": 31.04, "lon": 32.55, "why": "No location in Wikidata. Placed at Pelusium, Egypt, where Procopius says it began (541)." },
+    "Q599141": { "lat": 33.1, "lon": 44.52, "why": "No location in Wikidata. Placed at Seleucia, where Roman troops are said to have caught it (165)." },
+    "Q101452": { "lat": 19.43, "lon": -99.13, "why": "No location in Wikidata. Placed in Mexico, where it was first identified (2009)." },
+    "Q1434550": { "lat": 26.6, "lon": 106.7, "why": "No location in Wikidata. Placed at Guizhou, China, where it was first reported (1957)." },
+    "Q1069785": { "lat": 22.3, "lon": 114.17, "why": "No location in Wikidata. Placed at Hong Kong, where it was first recorded (1968)." },
+    "Q2646216": { "lat": 23.17, "lon": 89.21, "why": "No location in Wikidata. Placed at Jessore, Bengal, where it broke out (1817)." },
+    "Q2646343": { "lat": 23.17, "lon": 89.21, "why": "No location in Wikidata. Placed in Bengal, where it began like the first pandemic." },
+    "Q668811": { "lat": 23.17, "lon": 89.21, "why": "No location in Wikidata. Placed in Bengal, where it began." },
+    "Q1134220": { "lat": 50.45, "lon": 30.52, "why": "No location in Wikidata. Placed at Kyiv, sacked in 1240." }
+  }
+}

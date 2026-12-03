@@ -4,11 +4,12 @@
 // Usage: node scripts/fetch-wikidata.mjs [categoryId ...]
 //   With no arguments, every category below is fetched.
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const ENDPOINT = 'https://query.wikidata.org/sparql';
 const USER_AGENT = 'historrery-data-spike/0.1 (personal research prototype)';
 const OUT_DIR = new URL('../data/raw/', import.meta.url);
+const CURATION = new URL('../data/curation.json', import.meta.url);
 
 // Each category: which items to match, which date property to read, and a
 // minimum Wikipedia sitelink count (our rough notability/importance filter).
@@ -30,13 +31,30 @@ export const CATEGORIES = [
   // Added to fill the ancient eras and non-European regions.
   { id: 'state',        label: 'States & empires founded', match: 'wdt:P31/wdt:P279* wd:Q3024240', dates: ['P571'],     minLinks: 20 },
   { id: 'ancientcity',  label: 'Ancient cities',       match: 'wdt:P31 wd:Q15661340',          dates: ['P571'],         minLinks: 10 },
+  // Added after the summary spike showed these were missing entirely.
+  // Many have no coordinates; the build keeps those only if data/curation.json places them.
+  { id: 'pandemic',     label: 'Pandemics',            match: 'wdt:P31/wdt:P279* wd:Q12184',   dates: ['P580', 'P585'], minLinks: 15, coordOptional: true },
+  { id: 'genocide',     label: 'Genocides',            match: 'wdt:P31/wdt:P279* wd:Q41397',   dates: ['P580', 'P585'], minLinks: 15, coordOptional: true },
+  { id: 'invasion',     label: 'Invasions',            match: 'wdt:P31/wdt:P279* wd:Q467011',  dates: ['P580', 'P585'], minLinks: 15, coordOptional: true },
+  { id: 'conquest',     label: 'Conquests',            match: 'wdt:P31/wdt:P279* wd:Q1361229', dates: ['P580', 'P585'], minLinks: 15, coordOptional: true },
+  // Hand-picked items from data/curation.json ("include"), whatever their class.
+  { id: 'include',      label: 'Hand-picked',          include: true,                          dates: ['P580', 'P585', 'P571'], minLinks: 0, coordOptional: true },
 ];
 
-function buildQuery({ match, dates, minLinks }) {
+async function includedIds() {
+  const { include } = JSON.parse(await readFile(CURATION, 'utf8'));
+  return Object.keys(include ?? {});
+}
+
+function buildQuery({ match, ids, dates, minLinks, coordOptional }) {
   const datePairs = dates.map((p) => `(p:${p} psv:${p})`).join(' ');
+  const items = ids ? `VALUES ?item { ${ids.map((id) => `wd:${id}`).join(' ')} }` : `?item ${match} .`;
+  const coordFilter = coordOptional
+    ? 'FILTER(!BOUND(?coord) || STRSTARTS(STR(?coord), "Point("))'
+    : 'FILTER(BOUND(?coord) && STRSTARTS(STR(?coord), "Point("))';
   return `
 SELECT ?item ?itemLabel ?itemDescription ?date ?precision ?end ?partOf ?coord ?links ?image ?article WHERE {
-  ?item ${match} .
+  ${items}
   ?item wikibase:sitelinks ?links .
   FILTER(?links >= ${minLinks})
   VALUES (?p ?psv) { ${datePairs} }
@@ -48,7 +66,7 @@ SELECT ?item ?itemLabel ?itemDescription ?date ?precision ?end ?partOf ?coord ?l
   OPTIONAL { ?item wdt:P276/wdt:P625 ?c2 }
   OPTIONAL { ?item wdt:P36/wdt:P625 ?c3 }   # states/empires: use the capital's location
   BIND(COALESCE(?c1, ?c2, ?c3) AS ?coord)
-  FILTER(BOUND(?coord) && STRSTARTS(STR(?coord), "Point("))
+  ${coordFilter}
   OPTIONAL { ?item wdt:P18 ?image }
   OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
@@ -79,7 +97,8 @@ async function runQuery(query, attempt = 1) {
 }
 
 function parseRow(b) {
-  const [lon, lat] = b.coord.value.replace(/^Point\(|\)$/g, '').split(' ').map(Number);
+  // Earth coordinates as "Point(lon lat)"; missing for some coordOptional categories.
+  const [lon, lat] = b.coord ? b.coord.value.replace(/^Point\(|\)$/g, '').split(' ').map(Number) : [null, null];
   // WDQS exports dates as XSD 1.1, i.e. astronomical years (1 BCE = 0, 2 BCE = -1).
   const m = b.date.value.match(/^(-?\d+)-/);
   const e = b.end?.value.match(/^(-?\d+)-/); // "unknown value" ends come back as blank nodes → null
@@ -108,11 +127,12 @@ async function main() {
     const t0 = Date.now();
     process.stdout.write(`${cat.id.padEnd(14)} `);
     try {
-      const json = await runQuery(buildQuery(cat));
+      const ids = cat.include ? await includedIds() : null;
+      const json = await runQuery(buildQuery({ ...cat, ids }));
       const rows = json.results.bindings.map(parseRow).filter((r) => r.year !== null);
       await writeFile(new URL(`${cat.id}.json`, OUT_DIR), JSON.stringify({ category: cat, fetchedAt: new Date().toISOString(), rows }, null, 1));
-      const ids = new Set(rows.map((r) => r.id));
-      console.log(`${String(ids.size).padStart(5)} items (${rows.length} rows) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      const unique = new Set(rows.map((r) => r.id));
+      console.log(`${String(unique.size).padStart(5)} items (${rows.length} rows) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
     } catch (err) {
       console.log(`FAILED after ${((Date.now() - t0) / 1000).toFixed(1)}s — ${err.message.split('\n')[0]}`);
     }
