@@ -143,7 +143,9 @@ const PROTECTED_WORDS = /\b(parks?|reserves?|protected|sanctuary|national monume
 // ("coral reef in…", not "church in the Valley of…").
 const NATURAL_WORDS = /\b(fjord|island|reef|delta|mountains?|mountain range|lakes?|forests?|rainforests?|glacier|cave|valley|desert|wetland|region|area)\b/i;
 const PROTECTED_SINCE = 1850; // nothing earlier is a protection date
-const SETTLEMENT_WORDS = /\b(city|town|settlement|village|capital|municipality|prefecture|historic cent(re|er)|old town|port)\b/i;
+const SETTLEMENT_CLASSES = /\b(city|cities|polis|settlement|town|village|tell|city-state|colony|urban area|castrum|emporium|municipality|unincorporated community|hillfort|oppidum)\b/i;
+// Built works, by class or as the head of the description ("Buddhist temple in…").
+const MONUMENT_WORDS = /\b(temples?|church(es)?|cathedral|basilica|mosques?|synagogue|shrines?|monaster(y|ies)|abbey|pagoda|stupa|pyramids?|tombs?|mausoleum|necropolis|palace|castle|château|fort|fortress|citadel|walls?|arch|amphitheat\w*|theat(re|er)|statue|monument|memorial|megalith\w*|stone circle|dolmen|henge|rock art|prehistoric art|geoglyphs?|gardens?|observatory|library|lighthouse|aqueduct|bridge|canal|opera house|square|building|structure|architectural|domus|villa|baths|tower|gate|minaret|madrasa|museum|caves|columns?|pillars?|obelisks?|buddha|relief|rider|roads?|way|hall|archives?|cemetery|mines?|circus|stadium|forum|monuments|enclosures?|mounds?|lyceum|factory|mill|mines?|works)\b/i;
 
 function dateRoleOf(r) {
   if (r.dateRole) return r.dateRole;
@@ -154,7 +156,14 @@ function dateRoleOf(r) {
   const head = desc.split(/\s(?:in|on|of|at|near|along|located|between|and)\s/i)[0];
   if (r.year >= PROTECTED_SINCE
     && (PROTECTED_WORDS.test(`${r.title} ${desc}`) || NATURAL_WORDS.test(`${r.title} ${head}`))) return 'protected';
-  return SETTLEMENT_WORDS.test(head) ? 'founded' : 'built';
+  // Wikidata classes (fetched for heritage and archaeology) decide first: a
+  // "tell" or "polis" is a former settlement, a "temple" or "castle" a monument.
+  // Judge each class on its own: "city wall" is a monument, not a city.
+  const classes = r.classes ?? [];
+  if (classes.some((c) => SETTLEMENT_CLASSES.test(c) && !MONUMENT_WORDS.test(c))) return 'founded';
+  if (classes.some((c) => MONUMENT_WORDS.test(c)) || MONUMENT_WORDS.test(head) || MONUMENT_WORDS.test(r.title)) return 'built';
+  // No clear evidence of a monument: treat it as a (former) settlement site.
+  return 'founded';
 }
 
 // Place-like items (a city, its archaeological tell, its heritage listing) often
@@ -197,6 +206,36 @@ function dedupePlaces(items) {
 // eruptions, and a famous African battle competes with other African battles.
 // Small category×region groups fall back to the category percentile.
 const MIN_GROUP = 8;
+
+// Two extra bars, applied once kinds are known.
+// A battle or siege that is part of a war already on the map needs a much
+// higher bar: the war's bubble speaks for its minor battles (the American Civil
+// War alone had 65). Hand-picked or hand-fixed battles always stay.
+const IN_WAR_BAR = { core: 40, min: 25 };
+// Monuments come from the heritage and archaeology lists, whose bars admit
+// minor castles; a monument needs a little more.
+const MONUMENT_BAR = { core: 30, min: 15 };
+const BATTLE_LIKE = new Set(['battle', 'siege']);
+
+function dropMinorBattles(items) {
+  const onMap = new Set(items.map((r) => r.id));
+  const dropped = [];
+  const kept = items.filter((r) => {
+    if (r.curated || r.included) return true;
+    const core = CORE_REGIONS.has(r.region);
+    if (kindOf(r).type === 'Monument') {
+      if (r.links >= (core ? MONUMENT_BAR.core : MONUMENT_BAR.min)) return true;
+      dropped.push(r);
+      return false;
+    }
+    if (!onMap.has(r.partOf) || ![...r.categories].every((c) => BATTLE_LIKE.has(c))) return true;
+    const bar = core ? IN_WAR_BAR.core : IN_WAR_BAR.min;
+    if (r.links >= bar) return true;
+    dropped.push(r);
+    return false;
+  });
+  return { kept, dropped };
+}
 
 function addRank(items) {
   const groups = {};
@@ -423,7 +462,8 @@ async function main() {
     // of occupation. That's not an event; it would stay lit forever. Points only.
     if ([...r.categories].every((c) => PLACE_LIKE.has(c))) r.end = null;
   }
-  const { items: kept, merges } = dedupePlaces(filtered);
+  const { items: deduped, merges } = dedupePlaces(filtered);
+  const { kept, dropped: minorBattles } = dropMinorBattles(deduped);
   addRank(kept);
 
   const events = kept.map(toEvent).sort((a, b) => a.year - b.year || b.importance - a.importance);
@@ -432,6 +472,10 @@ async function main() {
 
   console.log(`Raw rows: ${raw.length}  →  unique items: ${merged.length}  →  kept: ${events.length}`);
   console.log(`Dropped: ${JSON.stringify(dropped)}  Merged near-duplicate places: ${merges.length}`);
+  const isMonument = (r) => kindOf(r).type === 'Monument';
+  for (const [label, list] of [['Minor battles inside a war on the map', minorBattles.filter((r) => !isMonument(r))], ['Minor monuments', minorBattles.filter(isMonument)]]) {
+    console.log(`${label}: ${list.length} dropped (e.g. ${list.sort((a, b) => b.links - a.links).slice(0, 8).map((r) => r.title).join('; ')})`);
+  }
   if (startsClamped) console.log(`Started at ${MIN_YEAR} (began earlier, lasted into the timeline): ${startsClamped}`);
   console.log(`  e.g. ${merges.slice(0, 6).join('; ')}`);
   console.log(`Curation: ${applied.size} fixes applied${missing.length ? `; not in the data (stale?): ${missing.join(', ')}` : ''}`);

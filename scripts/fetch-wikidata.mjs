@@ -35,8 +35,10 @@ export const CATEGORIES = [
   // City "foundings" outside the core are often minor colonial-era towns, so the bar stays fairly high.
   { id: 'city',         label: 'City foundings',       match: 'wdt:P31 wd:Q515',               dates: ['P571'],         coreLinks: 60, minLinks: 40 },
   // Lower bars mostly add designation dates (e.g. "national park, 2021"), not events: one bar.
-  { id: 'heritage',     label: 'World Heritage sites', match: 'wdt:P1435 wd:Q9259',            dates: ['P571'],         minLinks: 20 },
-  { id: 'archaeology',  label: 'Archaeological sites', match: 'wdt:P31 wd:Q839954',            dates: ['P571'],         coreLinks: 15, minLinks: 8 },
+  // classes: also fetch each item's Wikidata classes (temple, tomb, tell, village…),
+  // which the build uses to tell monuments from former settlements.
+  { id: 'heritage',     label: 'World Heritage sites', match: 'wdt:P1435 wd:Q9259',            dates: ['P571'],         minLinks: 20, classes: true },
+  { id: 'archaeology',  label: 'Archaeological sites', match: 'wdt:P31 wd:Q839954',            dates: ['P571'],         coreLinks: 15, minLinks: 8, classes: true },
   // Added to fill the ancient eras and non-European regions.
   { id: 'state',        label: 'States & empires founded', match: 'wdt:P31/wdt:P279* wd:Q3024240', dates: ['P571'],     coreLinks: 35, minLinks: 15 },
   { id: 'ancientcity',  label: 'Ancient cities',       match: 'wdt:P31 wd:Q15661340',          dates: ['P571'],         coreLinks: 10, minLinks: 5 },
@@ -142,6 +144,23 @@ function parseRow(b) {
   };
 }
 
+/** English labels of each item's classes (P31), e.g. ["temple", "archaeological site"]. */
+async function fetchClasses(ids) {
+  const out = {};
+  for (let i = 0; i < ids.length; i += 300) {
+    const batch = ids.slice(i, i + 300);
+    const json = await runQuery(`
+SELECT ?item ?classLabel WHERE {
+  VALUES ?item { ${batch.map((id) => `wd:${id}`).join(' ')} }
+  ?item wdt:P31 ?class .
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}`);
+    for (const b of json.results.bindings) (out[b.item.value.split('/').pop()] ??= []).push(b.classLabel.value);
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  return out;
+}
+
 async function main() {
   const wanted = process.argv.slice(2);
   const cats = wanted.length ? CATEGORIES.filter((c) => wanted.includes(c.id)) : CATEGORIES;
@@ -155,6 +174,10 @@ async function main() {
       const json = await runQuery(buildQuery({ ...cat, ids }));
       // Hand-picked rows may lack a date: curation.json supplies it.
       const rows = json.results.bindings.map(parseRow).filter((r) => r.year !== null || cat.include);
+      if (cat.classes) {
+        const classes = await fetchClasses([...new Set(rows.map((r) => r.id))]);
+        for (const r of rows) r.classes = classes[r.id] ?? [];
+      }
       await writeFile(new URL(`${cat.id}.json`, OUT_DIR), JSON.stringify({ category: cat, fetchedAt: new Date().toISOString(), rows }, null, 1));
       const unique = new Set(rows.map((r) => r.id));
       console.log(`${String(unique.size).padStart(5)} items (${rows.length} rows) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);

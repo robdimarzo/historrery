@@ -144,6 +144,14 @@
     "Q1205622": { "kind": "conflict", "why": "Set during the Greco-Turkish War, with the expulsion of Smyrna's Greek and Armenian population." },
     "Q897786": { "kind": "conflict", "why": "British troops burned Washington during the War of 1812." },
     "Q897785": { "kind": "conflict", "why": "Moscow burned as Napoleon's army entered it, 1812." },
+    "Q214944": { "dateRole": "built", "why": "Göbekli Tepe: monumental stone enclosures, the oldest known; Wikidata classes it as a tell." },
+    "Q339489": { "dateRole": "built", "why": "Brú na Bóinne: Newgrange and the other passage tombs; Wikidata only says 'archaeological complex'." },
+    "Q568342": { "dateRole": "built", "why": "Tabularium: the records office of Ancient Rome, a building." },
+    "Q644960": { "why": "Kept although part of a war on the map: the Boyne shaped Ireland's history for centuries." },
+    "Q1750892": { "why": "Kept although part of a war on the map: the Fourth Crusade's sack of Constantinople (1204) broke the Byzantine Empire." },
+    "Q465627": { "why": "Kept although part of a war on the map: the Sack of Rome (1527) is often taken as the end of the High Renaissance." },
+    "Q533034": { "why": "Kept although part of a war on the map: Westerplatte was the first battle of World War II." },
+    "Q705874": { "why": "Kept although part of a war on the map: Mohi (1241) was the Mongols' crushing defeat of Hungary." },
     "Q351": { "type": "National park", "why": "The first national park (1872): an idea that spread worldwide. Kept although other protected areas are dropped." }
   }
 }
