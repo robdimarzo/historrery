@@ -50,16 +50,23 @@ export const CATEGORIES = [
   { id: 'genocide',     label: 'Genocides',            match: 'wdt:P31/wdt:P279* wd:Q41397',   dates: ['P580', 'P585'], minLinks: 15, coordOptional: true },
   { id: 'invasion',     label: 'Invasions',            match: 'wdt:P31/wdt:P279* wd:Q467011',  dates: ['P580', 'P585'], minLinks: 15, coordOptional: true },
   { id: 'conquest',     label: 'Conquests',            match: 'wdt:P31/wdt:P279* wd:Q1361229', dates: ['P580', 'P585'], minLinks: 15, coordOptional: true },
+  // Disasters beyond earthquakes and eruptions (2026-12-03). "Conflagration" also
+  // catches arson attacks and riots; data/curation.json drops those.
+  { id: 'famine',       label: 'Famines',              match: 'wdt:P31/wdt:P279* wd:Q168247',  dates: ['P580', 'P585'], minLinks: 15, countryFallback: true },
+  { id: 'flood',        label: 'Floods',               match: 'wdt:P31/wdt:P279* wd:Q8068',    dates: ['P585', 'P580'], coreLinks: 25, minLinks: 18, countryFallback: true },
+  { id: 'fire',         label: 'Fires',                match: 'wdt:P31/wdt:P279* wd:Q168983',  dates: ['P585', 'P580'], coreLinks: 25, minLinks: 18, countryFallback: true },
   // Hand-picked items from data/curation.json ("include"), whatever their class.
-  { id: 'include',      label: 'Hand-picked',          include: true,                          dates: ['P580', 'P585', 'P571'], minLinks: 0, coordOptional: true },
+  // Many (religions, inventions, written works) have no usable date or place in
+  // Wikidata; curation.json supplies them, so the date is optional here.
+  { id: 'include',      label: 'Hand-picked',          include: true,                          dates: ['P580', 'P585', 'P571', 'P575', 'P577'], minLinks: 0, coordOptional: true, dateOptional: true },
 ];
 
 async function includedIds() {
   const { include } = JSON.parse(await readFile(CURATION, 'utf8'));
-  return Object.keys(include ?? {});
+  return Object.keys(include ?? {}).filter((k) => /^Q\d+$/.test(k)); // skip "_comment" keys
 }
 
-function buildQuery({ match, ids, dates, minLinks, coordOptional, countryFallback }) {
+function buildQuery({ match, ids, dates, minLinks, coordOptional, countryFallback, dateOptional }) {
   const datePairs = dates.map((p) => `(p:${p} psv:${p})`).join(' ');
   const items = ids ? `VALUES ?item { ${ids.map((id) => `wd:${id}`).join(' ')} }` : `?item ${match} .`;
   const coordFilter = coordOptional
@@ -70,10 +77,12 @@ SELECT ?item ?itemLabel ?itemDescription ?date ?precision ?end ?partOf ?coord ?l
   ${items}
   ?item wikibase:sitelinks ?links .
   FILTER(?links >= ${minLinks})
+  ${dateOptional ? 'OPTIONAL {' : ''}
   VALUES (?p ?psv) { ${datePairs} }
   ?item ?p ?st . ?st ?psv ?tv .
   ?st wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank)   # skip dates Wikidata marks as wrong
   ?tv wikibase:timeValue ?date ; wikibase:timePrecision ?precision .
+  ${dateOptional ? '}' : ''}
   OPTIONAL { ?item wdt:P582|wdt:P576 ?end }   # end time / dissolved: makes long events possible
   OPTIONAL { ?item wdt:P361 ?partOf }         # e.g. a battle that is part of a war
   OPTIONAL { ?item wdt:P625 ?c1 }
@@ -115,7 +124,7 @@ function parseRow(b) {
   // Earth coordinates as "Point(lon lat)"; missing for some coordOptional categories.
   const [lon, lat] = b.coord ? b.coord.value.replace(/^Point\(|\)$/g, '').split(' ').map(Number) : [null, null];
   // WDQS exports dates as XSD 1.1, i.e. astronomical years (1 BCE = 0, 2 BCE = -1).
-  const m = b.date.value.match(/^(-?\d+)-/);
+  const m = b.date?.value.match(/^(-?\d+)-/);
   const e = b.end?.value.match(/^(-?\d+)-/); // "unknown value" ends come back as blank nodes → null
   return {
     id: b.item.value.split('/').pop(),
@@ -124,7 +133,7 @@ function parseRow(b) {
     year: m ? Number(m[1]) : null,
     end: e ? Number(e[1]) : null,
     partOf: b.partOf?.value.split('/').pop() ?? null,
-    precision: Number(b.precision.value), // 11 day, 10 month, 9 year, 8 decade, 7 century, 6 millennium
+    precision: b.precision ? Number(b.precision.value) : null, // 11 day, 10 month, 9 year, 8 decade, 7 century, 6 millennium
     lat,
     lon,
     links: Number(b.links.value),
@@ -144,7 +153,8 @@ async function main() {
     try {
       const ids = cat.include ? await includedIds() : null;
       const json = await runQuery(buildQuery({ ...cat, ids }));
-      const rows = json.results.bindings.map(parseRow).filter((r) => r.year !== null);
+      // Hand-picked rows may lack a date: curation.json supplies it.
+      const rows = json.results.bindings.map(parseRow).filter((r) => r.year !== null || cat.include);
       await writeFile(new URL(`${cat.id}.json`, OUT_DIR), JSON.stringify({ category: cat, fetchedAt: new Date().toISOString(), rows }, null, 1));
       const unique = new Set(rows.map((r) => r.id));
       console.log(`${String(unique.size).padStart(5)} items (${rows.length} rows) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);

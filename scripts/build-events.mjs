@@ -46,8 +46,10 @@ async function loadRaw(curation) {
   for (const f of files) {
     const { category, rows } = JSON.parse(await readFile(new URL(f, RAW_DIR), 'utf8'));
     for (const r of rows) {
-      // Hand-picked items carry the category curation.json gives them.
-      const cat = category.include ? curation.include?.[r.id] : category.id;
+      // Hand-picked items carry the category curation.json gives them:
+      // "Q…": "movement", or "Q…": { "category": "invention", year, lat, lon, why… }.
+      const pick = curation.include?.[r.id];
+      const cat = category.include ? (pick?.category ?? pick) : category.id;
       if (cat) all.push({ ...r, category: cat, included: Boolean(category.include) });
     }
   }
@@ -79,7 +81,8 @@ function merge(rows) {
     if (r.end != null && (cur.end == null || r.end > cur.end)) cur.end = r.end;
     cur.partOf ??= r.partOf;
     // Multiple date statements: prefer the most precise, then the earliest.
-    if (r.precision > cur.precision || (r.precision === cur.precision && r.year < cur.year)) {
+    if (r.year == null) continue;
+    if (cur.year == null || r.precision > cur.precision || (r.precision === cur.precision && r.year < cur.year)) {
       cur.year = r.year;
       cur.precision = r.precision;
     }
@@ -229,12 +232,14 @@ const CATEGORY_ORDER = [
   ['siege', 'conflict', 'Siege'], ['battle', 'conflict', 'Battle'], ['invasion', 'conflict', 'Invasion'],
   ['conquest', 'conflict', 'Conquest'], ['revolution', 'conflict', 'Revolution'], ['war', 'conflict', 'War'],
   // Disasters
-  ['pandemic', 'disaster', 'Pandemic'], ['eruption', 'disaster', 'Eruption'], ['earthquake', 'disaster', 'Earthquake'],
+  ['pandemic', 'disaster', 'Pandemic'], ['famine', 'disaster', 'Famine'], ['eruption', 'disaster', 'Eruption'],
+  ['earthquake', 'disaster', 'Earthquake'], ['flood', 'disaster', 'Flood'], ['fire', 'disaster', 'Fire'],
   // Civilization
   ['dynasty', 'civilization', 'Dynasty'], ['culture', 'civilization', 'Culture'], ['state', 'civilization', 'State'],
   ['treaty', 'civilization', 'Treaty'], ['historical', 'civilization', 'Event'],
-  // Culture & ideas
-  ['movement', 'culture', 'Movement'],
+  // Culture & ideas (hand-picked in curation.json)
+  ['religion', 'culture', 'Religion'], ['invention', 'culture', 'Invention'], ['discovery', 'culture', 'Discovery'],
+  ['work', 'culture', 'Written work'], ['transformation', 'culture', 'Transformation'], ['movement', 'culture', 'Movement'],
   // Settlements
   ['ancientcity', 'settlement', 'Ancient city'], ['city', 'settlement', 'City'],
   ['archaeology', 'settlement', 'Archaeological site'], ['heritage', 'settlement', 'Historic site'],
@@ -382,14 +387,19 @@ async function main() {
     r.title = titleOf(r);
     [r.lat, r.lon] = medoid(r.coords) ?? [null, null];
   }
-  const { applied, missing } = applyFixes(merged, curation.fix ?? {});
+  // Hand-picked entries given as objects carry their own fixes (date, place, why).
+  const pickFixes = Object.entries(curation.include ?? {}).filter(([, v]) => typeof v === 'object');
+  const fixes = { ...Object.fromEntries(pickFixes.map(([id, { category, ...fix }]) => [id, fix])) };
+  for (const [id, fix] of Object.entries(curation.fix ?? {})) fixes[id] = { ...fixes[id], ...fix };
+  const { applied, missing } = applyFixes(merged, fixes);
 
-  const dropped = { curated: 0, noLabel: 0, noPlace: 0, outOfRange: 0, nullIsland: 0, protectedArea: 0, belowRegionalBar: 0 };
+  const dropped = { curated: 0, noLabel: 0, noDate: 0, noPlace: 0, outOfRange: 0, nullIsland: 0, protectedArea: 0, belowRegionalBar: 0 };
   const unplaced = [];
   let startsClamped = 0;
   const filtered = merged.filter((r) => {
     if (r.drop) return dropped.curated++, false;
     if (!r.title) return dropped.noLabel++, false;
+    if (r.year == null) return dropped.noDate++, false;
     if (r.lat == null) return unplaced.push(r), dropped.noPlace++, false;
     // Long-lived cultures that began before our timeline (Jōmon, 13,000 BCE)
     // still matter inside it: start them at the timeline's edge.
