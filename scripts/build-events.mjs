@@ -2,14 +2,17 @@
 //
 // Usage: node scripts/build-events.mjs
 
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { regionOf } from '../src/regions.js';
+import { DETAIL_SHARDS, shardOf } from '../src/details.js';
 
 export { regionOf };
 
 const RAW_DIR = new URL('../data/raw/', import.meta.url);
 const OUT_FILE = new URL('../public/data/events.json', import.meta.url);
 const CURATION = new URL('../data/curation.json', import.meta.url);
+const DETAILS_CACHE = new URL('../data/cache/event-details.json', import.meta.url);
+const DETAILS_DIR = new URL('../public/data/details/', import.meta.url);
 
 const MIN_YEAR = -10000;
 const MAX_YEAR = new Date().getFullYear();
@@ -236,6 +239,94 @@ function toEvent(r) {
   };
 }
 
+// ── Shelf details (from scripts/fetch-details.mjs) ──────────────────────────
+
+// Wikipedia intros: the first paragraph, plus the second if the first is short.
+// Plain-text extracts leave husks where pronunciations were ("( ; Japanese…)").
+const INTRO_MIN = 280, INTRO_MAX = 1100;
+function trimIntro(text) {
+  if (!text || /may refer to:?\s*$/.test(text.split('\n')[0])) return null; // disambiguation page
+  const clean = text
+    // A bracket starting with a space held a pronunciation the extract removed:
+    // "( THEEBZ; Greek: Θήβα)" → "(Greek: Θήβα)", "( or )" → "". One level of
+    // nested brackets is allowed inside: "( TRON(D)-hyme; …)".
+    .replace(/[ \t]?\(\s(?:[^()]|\([^()]*\))*\)/g, (m) => {
+      const inner = m.slice(m.indexOf('(') + 1, -1);
+      const semi = inner.search(/;(?![^()]*\))/); // first semicolon outside nested brackets
+      const rest = semi < 0 ? '' : inner.slice(semi + 1).replace(/\s+/g, ' ').trim();
+      return rest ? ` (${rest})` : '';
+    })
+    .replace(/\(\s*(?:[;,]\s*)+/g, '(') // leftover leading punctuation: "(, ; Japanese…"
+    .replace(/\s*\(\s*\)/g, '')
+    .replace(/ {2,}/g, ' ');
+  const paras = clean.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  let out = paras[0] ?? '';
+  if (out.length < INTRO_MIN && paras[1]) out += `\n\n${paras[1]}`;
+  if (out.length > INTRO_MAX) {
+    const cut = out.slice(0, INTRO_MAX);
+    out = `${cut.slice(0, Math.max(cut.lastIndexOf('. '), 200) + 1)} …`;
+  }
+  return out || null;
+}
+
+// Deaths/casualties: one or more statements, maybe ranges, maybe one per side.
+// Statements without a side are totals; otherwise add the sides up.
+function countRange(list) {
+  if (!list?.length) return null;
+  const span = (xs) => [Math.min(...xs.map((x) => x.lower ?? x.amount)), Math.max(...xs.map((x) => x.upper ?? x.amount))];
+  const totals = list.filter((x) => !x.part);
+  let low, high;
+  if (totals.length) [low, high] = span(totals);
+  else {
+    const sides = Object.values(Object.groupBy(list, (x) => x.part));
+    [low, high] = sides.map(span).reduce(([a, b], [c, d]) => [a + c, b + d], [0, 0]);
+  }
+  if (!(high > 0)) return null;
+  return { low: Math.round(low), high: Math.round(high) };
+}
+
+const REL_MAX = 30;
+function detailsOf(d) {
+  if (!d) return null;
+  const out = {};
+  const intro = trimIntro(d.intro);
+  if (intro) out.intro = intro;
+  for (const k of ['deaths', 'casualties']) {
+    const r = countRange(d.counts?.[k]);
+    if (r) out[k] = r;
+  }
+  for (const [k, list] of Object.entries(d.rel ?? {})) {
+    out.rel ??= {};
+    out.rel[k] = list.slice(0, REL_MAX).map((x) => (x.label === x.id ? { id: x.id } : x));
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+async function writeDetails(events) {
+  let cache;
+  try { cache = JSON.parse(await readFile(DETAILS_CACHE, 'utf8')); } catch {
+    console.log('\nNo data/cache/event-details.json yet: run `npm run data:details`, then build again.');
+    return;
+  }
+  const shards = Array.from({ length: DETAIL_SHARDS }, () => ({}));
+  let n = 0, bytes = 0;
+  for (const e of events) {
+    const d = detailsOf(cache[e.id]);
+    const s = shardOf(e.id);
+    if (d && s != null) (shards[s][e.id] = d), n++;
+  }
+  await rm(DETAILS_DIR, { recursive: true, force: true });
+  await mkdir(DETAILS_DIR, { recursive: true });
+  for (const [i, shard] of shards.entries()) {
+    const json = JSON.stringify(shard);
+    bytes += json.length;
+    await writeFile(new URL(`${i}.json`, DETAILS_DIR), json);
+  }
+  const has = (fn) => events.filter((e) => fn(detailsOf(cache[e.id]) ?? {})).length;
+  console.log(`\nShelf details: ${n} events in ${DETAIL_SHARDS} shards, ${(bytes / 1024 / DETAIL_SHARDS).toFixed(0)} KB per shard on average (before gzip)`);
+  console.log(`  intro ${has((d) => d.intro)} · deaths/casualties ${has((d) => d.deaths || d.casualties)} · participants ${has((d) => d.rel?.participant)} · cause/effect ${has((d) => d.rel?.cause || d.rel?.effect || d.rel?.immediateCause)}`);
+}
+
 function table(title, counts, total) {
   console.log(`\n${title}`);
   const max = Math.max(...Object.values(counts));
@@ -289,6 +380,7 @@ async function main() {
 
   const events = kept.map(toEvent).sort((a, b) => a.year - b.year || b.importance - a.importance);
   await writeFile(OUT_FILE, JSON.stringify(events));
+  await writeDetails(events);
 
   console.log(`Raw rows: ${raw.length}  →  unique items: ${merged.length}  →  kept: ${events.length}`);
   console.log(`Dropped: ${JSON.stringify(dropped)}  Merged near-duplicate places: ${merges.length}`);

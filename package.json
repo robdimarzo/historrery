@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "data:fetch": "node scripts/fetch-wikidata.mjs",
     "data:build": "node scripts/build-events.mjs",
+    "data:details": "node scripts/fetch-details.mjs",
     "data:territories": "node --max-old-space-size=4096 scripts/build-territories.mjs"
   },
   "devDependencies": {

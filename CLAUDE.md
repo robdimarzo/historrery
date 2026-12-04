@@ -13,10 +13,12 @@ Prototype: map + compressed timeline + play + detail shelf, plus long events (sp
 - `npm run dev`: Vite dev server on http://localhost:5173
 - `npm run data:fetch`: re-query Wikidata into `data/raw/` (takes ~5 min; be polite to the endpoint)
 - `npm run data:build`: rebuild `public/data/events.json` and print the coverage report
+- `npm run data:details`: fetch shelf details for every event in `events.json` (Wikipedia intros, plus Wikidata connections, participants, deaths) into `data/cache/event-details.json` (only what's missing; `--refresh` for all). Run `data:build` again afterwards to write `public/data/details/<shard>.json`
 - `npm run data:territories`: rebuild `public/data/territories.json` from `data/cliopatria/cliopatria.geojson` (download + unzip from the Cliopatria GitHub repo first; git-ignored)
 
 ## Data attribution
 Cliopatria is **CC BY 4.0**: the on-map credit line (Seshat Global History Databank, link, license, "simplified") must stay visible wherever territories are shown.
+Wikipedia intros in the shelf are **CC BY-SA 4.0**: keep the "From Wikipedia, CC BY-SA 4.0" credit under them. Wikidata is CC0.
 
 ## Parked: remind the user
 Bring these up when the current work wraps up or when talking about sharing/deploying:
@@ -42,6 +44,7 @@ Bring these up when the current work wraps up or when talking about sharing/depl
 - `src/store.js`: shared state (`t`, `playing`, `speed`, `selectedId`, `hoveredId`); `EventTarget` 'change' events.
 - `src/events.js`: loading, kinds, spans (`isSpan`, `tEnd`), windowed queries with span share + per-region reserve.
 - `src/projection.js`: the one map projection, shared with `scripts/build-territories.mjs` (territories are pre-projected to SVG paths).
+- `src/details.js`: lazy shelf details, sharded by Q-id (`shardOf`), shared with `build-events.mjs`.
 - `src/territories.js`: loads territories; every polity is selectable. Polities whose Wikidata ID matches an event select that event; the rest get an event-shaped entry with id `T<index>` (`isTerritory: true`) used by the shelf and timeline span bar (not by bubbles or "Meanwhile").
 - `src/regions.js`: rough lat/lon → region, shared by build scripts and the browser.
 - `data/curation.json`: hand corrections on top of Wikidata (drops, dates, positions, hand-picked items), each with a `why`. Applied by `build-events.mjs`; tracked in git.

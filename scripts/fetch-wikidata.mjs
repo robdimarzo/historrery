@@ -7,7 +7,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const ENDPOINT = 'https://query.wikidata.org/sparql';
-const USER_AGENT = 'historrery-data-spike/0.1 (personal research prototype)';
+export const USER_AGENT = 'historrery-data-spike/0.1 (personal research prototype)';
 const OUT_DIR = new URL('../data/raw/', import.meta.url);
 const CURATION = new URL('../data/curation.json', import.meta.url);
 
@@ -70,6 +70,7 @@ SELECT ?item ?itemLabel ?itemDescription ?date ?precision ?end ?partOf ?coord ?l
   FILTER(?links >= ${minLinks})
   VALUES (?p ?psv) { ${datePairs} }
   ?item ?p ?st . ?st ?psv ?tv .
+  ?st wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank)   # skip dates Wikidata marks as wrong
   ?tv wikibase:timeValue ?date ; wikibase:timePrecision ?precision .
   OPTIONAL { ?item wdt:P582|wdt:P576 ?end }   # end time / dissolved: makes long events possible
   OPTIONAL { ?item wdt:P361 ?partOf }         # e.g. a battle that is part of a war
@@ -85,7 +86,7 @@ SELECT ?item ?itemLabel ?itemDescription ?date ?precision ?end ?partOf ?coord ?l
 }`;
 }
 
-async function runQuery(query, attempt = 1) {
+export async function runQuery(query, attempt = 1) {
   const res = await fetch(ENDPOINT, {
     method: 'POST',
     headers: {
