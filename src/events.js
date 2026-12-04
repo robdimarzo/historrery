@@ -2,23 +2,14 @@
 
 import { formatYear, yearToT } from './time-scale.js';
 
-// Wikidata categories → the visual "kinds" used for color.
-const KIND = {
-  battle: 'conflict', siege: 'conflict', war: 'conflict', massacre: 'conflict',
-  revolution: 'conflict', assassination: 'conflict',
-  genocide: 'conflict', invasion: 'conflict', conquest: 'conflict',
-  treaty: 'politics', state: 'politics', historical: 'politics', movement: 'politics', dynasty: 'politics',
-  culture: 'culture',
-  city: 'place', heritage: 'place', archaeology: 'place', ancientcity: 'place',
-  earthquake: 'nature', eruption: 'nature', pandemic: 'nature',
-};
-
+// The visual "kinds" used for color, in legend order. Each event's kind (and
+// its finer type, shown on the shelf chip) is set by scripts/build-events.mjs.
 export const KINDS = [
+  { id: 'civilization', label: 'Civilization' },
   { id: 'conflict', label: 'Conflict' },
-  { id: 'politics', label: 'States & treaties' },
-  { id: 'culture', label: 'Cultures' },
-  { id: 'place', label: 'Cities & sites' },
-  { id: 'nature', label: 'Natural events' },
+  { id: 'culture', label: 'Culture & ideas' },
+  { id: 'settlement', label: 'Settlements' },
+  { id: 'disaster', label: 'Disasters' },
 ];
 
 // Events lasting at least this long are "spans": they stay lit for their whole
@@ -31,7 +22,7 @@ export async function loadEvents(url = '/data/events.json') {
     e.t = yearToT(e.year);
     e.isSpan = e.end != null && e.end - e.year >= SPAN_MIN_YEARS;
     e.tEnd = e.isSpan ? yearToT(e.end) : null;
-    e.kind = KIND[e.categories[0]] ?? 'politics';
+    e.kind ??= 'civilization';
   }
   events.sort((a, b) => a.t - b.t);
   spanIndex.set(events, events.filter((e) => e.isSpan));

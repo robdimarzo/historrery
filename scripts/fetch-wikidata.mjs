@@ -23,7 +23,9 @@ export const CATEGORIES = [
   { id: 'battle',       label: 'Battles',              match: 'wdt:P31/wdt:P279* wd:Q178561',  dates: ['P585', 'P580'], coreLinks: 25, minLinks: 10 },
   { id: 'siege',        label: 'Sieges',               match: 'wdt:P31/wdt:P279* wd:Q188055',  dates: ['P585', 'P580'], coreLinks: 18, minLinks: 8 },
   { id: 'war',          label: 'Wars',                 match: 'wdt:P31/wdt:P279* wd:Q198',     dates: ['P580'],         coreLinks: 15, minLinks: 8 },
-  { id: 'treaty',       label: 'Treaties',             match: 'wdt:P31/wdt:P279* wd:Q131569',  dates: ['P585', 'P571'], coreLinks: 8,  minLinks: 6 },
+  // Peace treaties are also treaties; fetched separately so they can count as Conflict (how a war ends).
+  { id: 'peacetreaty',  label: 'Peace treaties',       match: 'wdt:P31/wdt:P279* wd:Q625298',  dates: ['P585', 'P571'], coreLinks: 15, minLinks: 10 },
+  { id: 'treaty',       label: 'Treaties',             match: 'wdt:P31/wdt:P279* wd:Q131569',  dates: ['P585', 'P571'], coreLinks: 30, minLinks: 20 },
   { id: 'revolution',   label: 'Revolutions & revolts',match: 'wdt:P31/wdt:P279* wd:Q10931',   dates: ['P580', 'P585'], coreLinks: 10, minLinks: 5 },
   { id: 'assassination',label: 'Assassinations',       match: 'wdt:P31 wd:Q3882219',           dates: ['P585'],         coreLinks: 10, minLinks: 6 },
   { id: 'massacre',     label: 'Massacres',            match: 'wdt:P31 wd:Q3199915',           dates: ['P585', 'P580'], coreLinks: 15, minLinks: 8 },
@@ -36,7 +38,7 @@ export const CATEGORIES = [
   { id: 'heritage',     label: 'World Heritage sites', match: 'wdt:P1435 wd:Q9259',            dates: ['P571'],         minLinks: 20 },
   { id: 'archaeology',  label: 'Archaeological sites', match: 'wdt:P31 wd:Q839954',            dates: ['P571'],         coreLinks: 15, minLinks: 8 },
   // Added to fill the ancient eras and non-European regions.
-  { id: 'state',        label: 'States & empires founded', match: 'wdt:P31/wdt:P279* wd:Q3024240', dates: ['P571'],     coreLinks: 20, minLinks: 8 },
+  { id: 'state',        label: 'States & empires founded', match: 'wdt:P31/wdt:P279* wd:Q3024240', dates: ['P571'],     coreLinks: 35, minLinks: 15 },
   { id: 'ancientcity',  label: 'Ancient cities',       match: 'wdt:P31 wd:Q15661340',          dates: ['P571'],         coreLinks: 10, minLinks: 5 },
   // Regional coverage pass (2026-12-03). Dynasties often lack their own
   // coordinates; fall back to their country's (rough, but the right region).

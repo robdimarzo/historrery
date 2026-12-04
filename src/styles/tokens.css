@@ -34,10 +34,10 @@
   --color-accent-soft: oklch(52% 0.16 35 / 0.12);
 
   --kind-conflict: oklch(57% 0.17 28);
-  --kind-politics: oklch(52% 0.13 265);
-  --kind-place: oklch(58% 0.11 165);
-  --kind-nature: oklch(70% 0.14 75);
-  --kind-culture: oklch(56% 0.14 330);   /* archaeological cultures & civilizations */
+  --kind-civilization: oklch(52% 0.13 265);
+  --kind-settlement: oklch(58% 0.11 165);
+  --kind-disaster: oklch(70% 0.14 75);
+  --kind-culture: oklch(56% 0.14 330);   /* religions, inventions, works, monuments */
 
   /* ── Territories (Cliopatria) ───────────────────────────────────── */
   /* Each polity gets one of 8 hues (by name hash). Muted so bubbles stay the focus. */
@@ -85,9 +85,9 @@
     --color-accent-soft: oklch(72% 0.14 45 / 0.16);
 
     --kind-conflict: oklch(68% 0.17 28);
-    --kind-politics: oklch(68% 0.12 265);
-    --kind-place: oklch(72% 0.11 165);
-    --kind-nature: oklch(80% 0.13 80);
+    --kind-civilization: oklch(68% 0.12 265);
+    --kind-settlement: oklch(72% 0.11 165);
+    --kind-disaster: oklch(80% 0.13 80);
     --kind-culture: oklch(72% 0.13 330);
 
     --territory-0: oklch(66% 0.09 30);

@@ -5,6 +5,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { regionOf } from '../src/regions.js';
 import { DETAIL_SHARDS, shardOf } from '../src/details.js';
+import { CATEGORIES } from './fetch-wikidata.mjs';
 
 export { regionOf };
 
@@ -34,9 +35,9 @@ const ERAS = [
 ];
 const eraOf = (y) => ERAS.find(([a, b]) => y >= a && y < b)?.[2] ?? 'out of range';
 
-// Notability bars per category (from the fetch script's CATEGORIES, saved in each
-// raw file): { core: bar in Europe/Middle East, min: bar elsewhere }.
-const BARS = new Map();
+// Notability bars per category (from the fetch script's CATEGORIES): { core: bar in Europe/Middle East, min: bar elsewhere }.
+// Read from the current definitions, so raising a bar needs no re-fetch.
+const BARS = new Map(CATEGORIES.filter((c) => !c.include).map((c) => [c.id, { core: c.coreLinks ?? c.minLinks, min: c.minLinks }]));
 const CORE_REGIONS = new Set(['Europe', 'Middle East']);
 
 async function loadRaw(curation) {
@@ -44,7 +45,6 @@ async function loadRaw(curation) {
   const all = [];
   for (const f of files) {
     const { category, rows } = JSON.parse(await readFile(new URL(f, RAW_DIR), 'utf8'));
-    if (!category.include) BARS.set(category.id, { core: category.coreLinks ?? category.minLinks, min: category.minLinks });
     for (const r of rows) {
       // Hand-picked items carry the category curation.json gives them.
       const cat = category.include ? curation.include?.[r.id] : category.id;
@@ -123,6 +123,8 @@ function applyFixes(items, fixes) {
     if (fix.precision) r.precision = PRECISION_CODE[fix.precision];
     if ('lat' in fix) [r.lat, r.lon, r.fixedPlace] = [fix.lat, fix.lon, true];
     if (fix.dateRole) r.dateRole = fix.dateRole;
+    if (fix.kind) r.kind = fix.kind;
+    if (fix.type) r.type = fix.type;
     r.curated = true;
     applied.add(id);
   }
@@ -217,6 +219,39 @@ function addRank(items) {
   }
 }
 
+// ── Kinds (legend color) and types (shelf chip) ──────────────────────────────
+// An item can be in several categories; the first one in this list decides.
+// Most specific first: a siege that is also a battle is a siege.
+const CATEGORY_ORDER = [
+  // Conflict
+  ['peacetreaty', 'conflict', 'Peace treaty'], ['genocide', 'conflict', 'Genocide'],
+  ['massacre', 'conflict', 'Massacre'], ['assassination', 'conflict', 'Assassination'],
+  ['siege', 'conflict', 'Siege'], ['battle', 'conflict', 'Battle'], ['invasion', 'conflict', 'Invasion'],
+  ['conquest', 'conflict', 'Conquest'], ['revolution', 'conflict', 'Revolution'], ['war', 'conflict', 'War'],
+  // Disasters
+  ['pandemic', 'disaster', 'Pandemic'], ['eruption', 'disaster', 'Eruption'], ['earthquake', 'disaster', 'Earthquake'],
+  // Civilization
+  ['dynasty', 'civilization', 'Dynasty'], ['culture', 'civilization', 'Culture'], ['state', 'civilization', 'State'],
+  ['treaty', 'civilization', 'Treaty'], ['historical', 'civilization', 'Event'],
+  // Culture & ideas
+  ['movement', 'culture', 'Movement'],
+  // Settlements
+  ['ancientcity', 'settlement', 'Ancient city'], ['city', 'settlement', 'City'],
+  ['archaeology', 'settlement', 'Archaeological site'], ['heritage', 'settlement', 'Historic site'],
+];
+
+/** { kind, type } for an item, after curation and date roles are known. */
+function kindOf(r) {
+  const [, kind, type] = CATEGORY_ORDER.find(([c]) => r.categories.has(c)) ?? [null, 'civilization', 'Event'];
+  // Places dated by construction (Taj Mahal, Stonehenge) are works of culture, not settlements.
+  const built = kind === 'settlement' && dateRoleOf(r) === 'built';
+  const protectedPlace = kind === 'settlement' && dateRoleOf(r) === 'protected';
+  return {
+    kind: r.kind ?? (built || protectedPlace ? 'culture' : kind),
+    type: r.type ?? (built ? 'Monument' : protectedPlace ? 'Protected area' : type),
+  };
+}
+
 function toEvent(r) {
   return {
     id: r.id,
@@ -225,6 +260,7 @@ function toEvent(r) {
     end: r.end,
     datePrecision: PRECISION[r.precision] ?? 'unknown',
     ...(dateRoleOf(r) && { dateRole: dateRoleOf(r) }),
+    ...kindOf(r),
     lat: +r.lat.toFixed(3),
     lon: +r.lon.toFixed(3),
     region: r.region,
@@ -348,7 +384,7 @@ async function main() {
   }
   const { applied, missing } = applyFixes(merged, curation.fix ?? {});
 
-  const dropped = { curated: 0, noLabel: 0, noPlace: 0, outOfRange: 0, nullIsland: 0, belowRegionalBar: 0 };
+  const dropped = { curated: 0, noLabel: 0, noPlace: 0, outOfRange: 0, nullIsland: 0, protectedArea: 0, belowRegionalBar: 0 };
   const unplaced = [];
   let startsClamped = 0;
   const filtered = merged.filter((r) => {
@@ -365,6 +401,8 @@ async function main() {
     if (r.year < MIN_YEAR || r.year > MAX_YEAR) return dropped.outOfRange++, false;
     if (r.lat === 0 && r.lon === 0) return dropped.nullIsland++, false;
     r.region = regionOf(r.lat, r.lon);
+    // A park's date is when it was protected, rarely a milestone. Keep only hand-picked ones.
+    if (dateRoleOf(r) === 'protected' && !r.curated && !r.included) return dropped.protectedArea++, false;
     if (!passesBar(r)) return dropped.belowRegionalBar++, false;
     return true;
   });

@@ -61,7 +61,7 @@ export function territoryEntries(territories, events) {
       region: regionOf(lat, lon),
       summary: p.s ?? null,
       image: p.i ?? null,
-      kind: 'politics',
+      kind: 'civilization',
       hue: p.h,
       rank: 0.5,
       categories: ['territory'],

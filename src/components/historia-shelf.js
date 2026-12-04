@@ -101,7 +101,7 @@ class HistoriaShelf extends HTMLElement {
       chip.textContent = 'Territory';
       chip.dataset.hue = e.hue;
     } else {
-      chip.textContent = kindLabel[e.kind];
+      chip.textContent = e.type ?? kindLabel[e.kind];
       chip.dataset.kind = e.kind;
     }
     this.#dialog.querySelector('.link-wikipedia')?.setAttribute('href', e.source.wikipedia);

@@ -52,11 +52,11 @@ kbd {
 }
 
 /* Kind → color, shared by bubbles, legend, chips, tooltips. */
-[data-kind="conflict"] { --kind-color: var(--kind-conflict); }
-[data-kind="politics"] { --kind-color: var(--kind-politics); }
-[data-kind="place"]    { --kind-color: var(--kind-place); }
-[data-kind="nature"]   { --kind-color: var(--kind-nature); }
-[data-kind="culture"]  { --kind-color: var(--kind-culture); }
+[data-kind="civilization"] { --kind-color: var(--kind-civilization); }
+[data-kind="conflict"]     { --kind-color: var(--kind-conflict); }
+[data-kind="culture"]      { --kind-color: var(--kind-culture); }
+[data-kind="settlement"]   { --kind-color: var(--kind-settlement); }
+[data-kind="disaster"]     { --kind-color: var(--kind-disaster); }
 
 /* Territory hue slot → color (slot assigned per polity at build time). */
 [data-hue="0"] { --territory-color: var(--territory-0); }

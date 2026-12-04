@@ -33,6 +33,7 @@ Bring these up when the current work wraps up or when talking about sharing/depl
 
 
 ## Decisions
+- **Five kinds** (2026-12-03), in legend order: Civilization (states, empires, dynasties, archaeological cultures, non-peace treaties), Conflict (incl. peace treaties), Culture & ideas (monuments, i.e. places dated by construction; movements; later religions, inventions, great works), Settlements (places dated by founding), Disasters (later floods, famines, fires). Religions and inventions are not kinds of their own. `build-events.mjs` sets each event's `kind` (color) and `type` (the shelf chip, e.g. "Peace treaty", "Monument") via `CATEGORY_ORDER`; `curation.json` can override both. Protected areas (parks) are dropped unless hand-picked.
 - **Territories stay** (2026-12-03), behind a map view switch: Events / Both / Territories (`[data-view]` on `<historia-map>`, default Both, remembered per browser in `localStorage`). Hidden layers skip their DOM work.
 
 ## Performance notes
@@ -42,7 +43,7 @@ Bring these up when the current work wraps up or when talking about sharing/depl
 ## Code map
 - `src/time-scale.js`: year ↔ t (0–1) compression, ticks, eras. Single source of truth for the time axis.
 - `src/store.js`: shared state (`t`, `playing`, `speed`, `selectedId`, `hoveredId`); `EventTarget` 'change' events.
-- `src/events.js`: loading, kinds, spans (`isSpan`, `tEnd`), windowed queries with span share + per-region reserve.
+- `src/events.js`: loading, kind labels (`KINDS`), spans (`isSpan`, `tEnd`), windowed queries with span share + per-region reserve.
 - `src/projection.js`: the one map projection, shared with `scripts/build-territories.mjs` (territories are pre-projected to SVG paths).
 - `src/details.js`: lazy shelf details, sharded by Q-id (`shardOf`), shared with `build-events.mjs`.
 - `src/territories.js`: loads territories; every polity is selectable. Polities whose Wikidata ID matches an event select that event; the rest get an event-shaped entry with id `T<index>` (`isTerritory: true`) used by the shelf and timeline span bar (not by bubbles or "Meanwhile").

@@ -1,5 +1,5 @@
 {
-  "_about": "Hand corrections applied by scripts/build-events.mjs on top of Wikidata. 'include' lists items fetched by ID (scripts/fetch-wikidata.mjs) with the category they get. 'fix' overrides fields of one item: drop, title, year, end (null clears it), precision (year/decade/century/millennium), lat + lon, dateRole (founded/built/protected: what a place's date means in the shelf). Every fix needs a 'why'. Years are astronomical (1 BCE = 0).",
+  "_about": "Hand corrections applied by scripts/build-events.mjs on top of Wikidata. 'include' lists items fetched by ID (scripts/fetch-wikidata.mjs) with the category they get. 'fix' overrides fields of one item: drop, title, year, end (null clears it), precision (year/decade/century/millennium), lat + lon, dateRole (founded/built/protected: what a place's date means in the shelf). kind (civilization/conflict/culture/settlement/disaster: legend color) and type (the shelf chip) override what the build derives from the categories. Protected areas are dropped unless they have a fix. Every fix needs a 'why'. Years are astronomical (1 BCE = 0).",
 
   "include": {
     "Q12562": "movement",
@@ -46,6 +46,14 @@
     "Q9850285": { "dateRole": "built", "why": "1943 is when the ensemble was built (inscribed 2016), not a protection date." },
     "Q1026431": { "dateRole": "founded", "why": "1863 is the ashram's founding, not its World Heritage listing (2023)." },
     "Q4396797": { "dateRole": "founded", "why": "An army post established in 1862; 'Island' in the description is not a natural site." },
-    "Q2592613": { "dateRole": "protected", "why": "1975 is when the old town became a state historical-architectural reserve." }
+    "Q2592613": { "dateRole": "protected", "why": "1975 is when the old town became a state historical-architectural reserve." },
+
+    "Q7341": { "kind": "conflict", "type": "Concentration camp", "why": "A World Heritage site dated by construction, so it would read as a Monument. It belongs with the Holocaust." },
+    "Q237": { "kind": "civilization", "type": "State", "why": "Dated 1929, the Lateran Treaty that made it a state; not a building." },
+    "Q120730": { "drop": true, "why": "A modern administrative region (1868), not a founding. Kyoto itself is a separate event." },
+    "Q150995": { "title": "Peace of Westphalia", "why": "The Wikidata label is cut off ('Peace of Westph')." },
+    "Q1551411": { "year": 1602, "precision": "year", "dateRole": "built", "why": "Wikidata also gives 1835, the fire that left the ruins. The church was built from 1602." },
+    "Q180548": { "kind": "culture", "title": "Neolithic Revolution", "why": "The shift to farming and settled life: a change in how people lived, not a political revolt. Wikidata label is lowercase." },
+    "Q351": { "type": "National park", "why": "The first national park (1872): an idea that spread worldwide. Kept although other protected areas are dropped." }
   }
 }
