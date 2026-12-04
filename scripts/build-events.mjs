@@ -144,6 +144,10 @@ const PROTECTED_WORDS = /\b(parks?|reserves?|protected|sanctuary|national monume
 const NATURAL_WORDS = /\b(fjord|island|reef|delta|mountains?|mountain range|lakes?|forests?|rainforests?|glacier|cave|valley|desert|wetland|region|area)\b/i;
 const PROTECTED_SINCE = 1850; // nothing earlier is a protection date
 const SETTLEMENT_CLASSES = /\b(city|cities|polis|settlement|town|village|tell|city-state|colony|urban area|castrum|emporium|municipality|unincorporated community|hillfort|oppidum)\b/i;
+const BUILDING_CLASSES = /\b(gate|tower|walls?|pass|fort\w*|castle|palace|church|cathedral|basilica|temple|mosque|building|house|villa|bridge|railway)\b/i;
+const isBuilding = (r) => ['museum', 'library', 'sculpture'].some((c) => r.categories.has(c))
+  && (r.classes ?? []).some((k) => BUILDING_CLASSES.test(k));
+
 // Built works, by class or as the head of the description ("Buddhist temple in…").
 const MONUMENT_WORDS = /\b(temples?|church(es)?|cathedral|basilica|mosques?|synagogue|shrines?|monaster(y|ies)|abbey|pagoda|stupa|pyramids?|tombs?|mausoleum|necropolis|palace|castle|château|fort|fortress|citadel|walls?|arch|amphitheat\w*|theat(re|er)|statue|monument|memorial|megalith\w*|stone circle|dolmen|henge|rock art|prehistoric art|geoglyphs?|gardens?|observatory|library|lighthouse|aqueduct|bridge|canal|opera house|square|building|structure|architectural|domus|villa|baths|tower|gate|minaret|madrasa|museum|caves|columns?|pillars?|obelisks?|buddha|relief|rider|roads?|way|hall|archives?|cemetery|mines?|circus|stadium|forum|monuments|enclosures?|mounds?|lyceum|factory|mill|mines?|works)\b/i;
 
@@ -151,7 +155,14 @@ function dateRoleOf(r) {
   if (r.dateRole) return r.dateRole;
   const c = r.categories;
   if (c.has('city') || c.has('ancientcity')) return 'founded';
-  if (!c.has('heritage') && !c.has('archaeology')) return null;
+  if (!c.has('heritage') && !c.has('archaeology')) {
+    // A palace that houses a museum, a cathedral listed as a library, a gate
+    // listed as a sculpture: dated by the building, and shown as a Monument.
+    if (isBuilding(r)) return 'built';
+    if (c.has('painting') || c.has('sculpture')) return 'created';
+    if (c.has('university') || c.has('library') || c.has('museum')) return 'founded';
+    return null;
+  }
   const desc = r.description ?? '';
   const head = desc.split(/\s(?:in|on|of|at|near|along|located|between|and)\s/i)[0];
   if (r.year >= PROTECTED_SINCE
@@ -169,6 +180,8 @@ function dateRoleOf(r) {
 // Place-like items (a city, its archaeological tell, its heritage listing) often
 // describe the same thing. Merge them when close in space and time.
 const PLACE_LIKE = new Set(['city', 'heritage', 'archaeology', 'ancientcity']);
+// Institutions and artworks: their founding or making is the event, not their lifetime.
+const POINT_ONLY = new Set(['university', 'library', 'museum', 'painting', 'sculpture']);
 const km = (a, b) => {
   const toRad = (d) => (d * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
@@ -215,6 +228,9 @@ const IN_WAR_BAR = { core: 40, min: 25 };
 // Monuments come from the heritage and archaeology lists, whose bars admit
 // minor castles; a monument needs a little more.
 const MONUMENT_BAR = { core: 30, min: 15 };
+// Universities: every historic founding, but after 1800 only the famous ones
+// (otherwise 19th-century American state universities fill the map).
+const UNIVERSITY_LATE = { after: 1800, links: 70 };
 const BATTLE_LIKE = new Set(['battle', 'siege']);
 
 function dropMinorBattles(items) {
@@ -225,6 +241,10 @@ function dropMinorBattles(items) {
     const core = CORE_REGIONS.has(r.region);
     if (kindOf(r).type === 'Monument') {
       if (r.links >= (core ? MONUMENT_BAR.core : MONUMENT_BAR.min)) return true;
+      dropped.push(r);
+      return false;
+    }
+    if (kindOf(r).type === 'University' && r.year > UNIVERSITY_LATE.after && r.links < UNIVERSITY_LATE.links) {
       dropped.push(r);
       return false;
     }
@@ -279,9 +299,13 @@ const CATEGORY_ORDER = [
   // Culture & ideas (hand-picked in curation.json)
   ['religion', 'culture', 'Religion'], ['invention', 'culture', 'Invention'], ['discovery', 'culture', 'Discovery'],
   ['work', 'culture', 'Written work'], ['transformation', 'culture', 'Transformation'], ['movement', 'culture', 'Movement'],
+  ['university', 'culture', 'University'], ['library', 'culture', 'Library'],
+  ['painting', 'culture', 'Painting'], ['sculpture', 'culture', 'Sculpture'],
   // Settlements
   ['ancientcity', 'settlement', 'Ancient city'], ['city', 'settlement', 'City'],
   ['archaeology', 'settlement', 'Archaeological site'], ['heritage', 'settlement', 'Historic site'],
+  // After the places, so the Colosseum (also a museum) stays a Monument.
+  ['museum', 'culture', 'Museum'],
 ];
 
 /** { kind, type } for an item, after curation and date roles are known. */
@@ -292,7 +316,7 @@ function kindOf(r) {
   const protectedPlace = kind === 'settlement' && dateRoleOf(r) === 'protected';
   return {
     kind: r.kind ?? (built || protectedPlace ? 'culture' : kind),
-    type: r.type ?? (built ? 'Monument' : protectedPlace ? 'Protected area' : type),
+    type: r.type ?? (built || (kind === 'culture' && dateRoleOf(r) === 'built') ? 'Monument' : protectedPlace ? 'Protected area' : type),
   };
 }
 
@@ -460,7 +484,7 @@ async function main() {
     if (r.end != null && (r.end <= r.year || r.end > MAX_YEAR)) r.end = null;
     // For cities and sites, "end" means abandonment after centuries or millennia
     // of occupation. That's not an event; it would stay lit forever. Points only.
-    if ([...r.categories].every((c) => PLACE_LIKE.has(c))) r.end = null;
+    if ([...r.categories].every((c) => PLACE_LIKE.has(c) || POINT_ONLY.has(c))) r.end = null;
   }
   const { items: deduped, merges } = dedupePlaces(filtered);
   const { kept, dropped: minorBattles } = dropMinorBattles(deduped);
@@ -473,7 +497,12 @@ async function main() {
   console.log(`Raw rows: ${raw.length}  →  unique items: ${merged.length}  →  kept: ${events.length}`);
   console.log(`Dropped: ${JSON.stringify(dropped)}  Merged near-duplicate places: ${merges.length}`);
   const isMonument = (r) => kindOf(r).type === 'Monument';
-  for (const [label, list] of [['Minor battles inside a war on the map', minorBattles.filter((r) => !isMonument(r))], ['Minor monuments', minorBattles.filter(isMonument)]]) {
+  const isUniversity = (r) => kindOf(r).type === 'University';
+  for (const [label, list] of [
+    ['Minor battles inside a war on the map', minorBattles.filter((r) => !isMonument(r) && !isUniversity(r))],
+    ['Minor monuments', minorBattles.filter(isMonument)],
+    [`Universities founded after ${UNIVERSITY_LATE.after} below ${UNIVERSITY_LATE.links} links`, minorBattles.filter(isUniversity)],
+  ]) {
     console.log(`${label}: ${list.length} dropped (e.g. ${list.sort((a, b) => b.links - a.links).slice(0, 8).map((r) => r.title).join('; ')})`);
   }
   if (startsClamped) console.log(`Started at ${MIN_YEAR} (began earlier, lasted into the timeline): ${startsClamped}`);

@@ -57,6 +57,14 @@ export const CATEGORIES = [
   { id: 'famine',       label: 'Famines',              match: 'wdt:P31/wdt:P279* wd:Q168247',  dates: ['P580', 'P585'], minLinks: 15, countryFallback: true },
   { id: 'flood',        label: 'Floods',               match: 'wdt:P31/wdt:P279* wd:Q8068',    dates: ['P585', 'P580'], coreLinks: 25, minLinks: 18, countryFallback: true },
   { id: 'fire',         label: 'Fires',                match: 'wdt:P31/wdt:P279* wd:Q168983',  dates: ['P585', 'P580'], coreLinks: 25, minLinks: 18, countryFallback: true },
+  // Culture & ideas beyond monuments (2026-12-04). Paintings are hand-picked in
+  // curation.json: the class has ~1M items and the query times out. Universities: only historic
+  // foundings (modern ones flood the sitelink counts). Museums and libraries get
+  // classes too, to tell a museum from a palace or cathedral that houses one.
+  { id: 'university',   label: 'Universities',         match: 'wdt:P31/wdt:P279* wd:Q3918',    dates: ['P571'],         coreLinks: 50, minLinks: 30, maxYear: 1900 },
+  { id: 'library',      label: 'Libraries',            match: 'wdt:P31/wdt:P279* wd:Q7075',    dates: ['P571'],         coreLinks: 40, minLinks: 30, classes: true },
+  { id: 'museum',       label: 'Museums',              match: 'wdt:P31/wdt:P279* wd:Q33506',   dates: ['P571'],         coreLinks: 60, minLinks: 40, classes: true },
+  { id: 'sculpture',    label: 'Sculptures',           match: 'wdt:P31/wdt:P279* wd:Q860861',  dates: ['P571'],         coreLinks: 40, minLinks: 30, madeAt: true, classes: true },
   // Hand-picked items from data/curation.json ("include"), whatever their class.
   // Many (religions, inventions, written works) have no usable date or place in
   // Wikidata; curation.json supplies them, so the date is optional here.
@@ -68,7 +76,7 @@ async function includedIds() {
   return Object.keys(include ?? {}).filter((k) => /^Q\d+$/.test(k)); // skip "_comment" keys
 }
 
-function buildQuery({ match, ids, dates, minLinks, coordOptional, countryFallback, dateOptional }) {
+function buildQuery({ match, ids, dates, minLinks, coordOptional, countryFallback, dateOptional, madeAt, maxYear }) {
   const datePairs = dates.map((p) => `(p:${p} psv:${p})`).join(' ');
   const items = ids ? `VALUES ?item { ${ids.map((id) => `wd:${id}`).join(' ')} }` : `?item ${match} .`;
   const coordFilter = coordOptional
@@ -84,14 +92,16 @@ SELECT ?item ?itemLabel ?itemDescription ?date ?precision ?end ?partOf ?coord ?l
   ?item ?p ?st . ?st ?psv ?tv .
   ?st wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank)   # skip dates Wikidata marks as wrong
   ?tv wikibase:timeValue ?date ; wikibase:timePrecision ?precision .
+  ${maxYear ? `FILTER(YEAR(?date) <= ${maxYear})` : ''}
   ${dateOptional ? '}' : ''}
   OPTIONAL { ?item wdt:P582|wdt:P576 ?end }   # end time / dissolved: makes long events possible
   OPTIONAL { ?item wdt:P361 ?partOf }         # e.g. a battle that is part of a war
+  ${madeAt ? 'OPTIONAL { ?item wdt:P1071/wdt:P625 ?c0 }   # artworks: where it was made, not where it hangs' : ''}
   OPTIONAL { ?item wdt:P625 ?c1 }
   OPTIONAL { ?item wdt:P276/wdt:P625 ?c2 }
   OPTIONAL { ?item wdt:P36/wdt:P625 ?c3 }   # states/empires: use the capital's location
   ${countryFallback ? 'OPTIONAL { ?item wdt:P17/wdt:P625 ?c4 }   # last resort: the country it belongs to' : ''}
-  BIND(COALESCE(?c1, ?c2, ?c3${countryFallback ? ', ?c4' : ''}) AS ?coord)
+  BIND(COALESCE(${madeAt ? '?c0, ' : ''}?c1, ?c2, ?c3${countryFallback ? ', ?c4' : ''}) AS ?coord)
   ${coordFilter}
   OPTIONAL { ?item wdt:P18 ?image }
   OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> }
