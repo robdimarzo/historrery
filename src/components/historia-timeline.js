@@ -29,39 +29,39 @@ class HistoriaTimeline extends HTMLElement {
     const d = bins
       .map((n, i) => (n ? `M${i} 40V${(40 - (Math.sqrt(n) / max) * 38).toFixed(1)}h1V40z` : ''))
       .join('');
-    this.querySelector('.density path').setAttribute('d', d);
+    this.querySelector('.timeline__density path').setAttribute('d', d);
   }
 
   connectedCallback() {
     this.innerHTML = `
-      <div class="controls">
-        <button class="play" type="button" aria-pressed="false" aria-label="Play">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path class="icon-play" d="M4 2.5v11l9-5.5z"/><path class="icon-pause" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
+      <div class="timeline__controls">
+        <button class="timeline__play" type="button" aria-pressed="false" aria-label="Play">
+          <svg class="timeline__icon" viewBox="0 0 16 16" aria-hidden="true"><path class="timeline__glyph timeline__glyph--play" d="M4 2.5v11l9-5.5z"/><path class="timeline__glyph timeline__glyph--pause" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
         </button>
-        <select class="speed" aria-label="Playback speed">
+        <select class="timeline__speed" aria-label="Playback speed">
           <option value="0.5">0.5×</option>
           <option value="1" selected>1×</option>
           <option value="2">2×</option>
           <option value="4">4×</option>
         </select>
       </div>
-      <div class="track" role="slider" tabindex="0" aria-label="Point in history" aria-valuemin="0" aria-valuemax="1000">
-        <svg class="density" viewBox="0 0 ${DENSITY_BINS} 40" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
-        <ol class="eras" aria-hidden="true">
-          ${ERAS.map((e) => `<li style="--from:${yearToT(e.from)};--to:${yearToT(e.to)}"><span>${e.name}</span></li>`).join('')}
+      <div class="timeline__track" role="slider" tabindex="0" aria-label="Point in history" aria-valuemin="0" aria-valuemax="1000">
+        <svg class="timeline__density" viewBox="0 0 ${DENSITY_BINS} 40" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+        <ol class="timeline__eras" aria-hidden="true">
+          ${ERAS.map((e) => `<li class="timeline__era" style="--from:${yearToT(e.from)};--to:${yearToT(e.to)}">${e.name}</li>`).join('')}
         </ol>
-        <ol class="ticks" aria-hidden="true"></ol>
-        <div class="window" aria-hidden="true"></div>
-        <div class="span-bar" aria-hidden="true"><span class="span-bar-label"></span></div>
-        <div class="handle" aria-hidden="true"></div>
+        <ol class="timeline__ticks" aria-hidden="true"></ol>
+        <div class="timeline__window" aria-hidden="true"></div>
+        <div class="timeline__span-bar" aria-hidden="true"><span class="timeline__span-label"></span></div>
+        <div class="timeline__handle" aria-hidden="true"></div>
       </div>
     `;
     this.#els = {
-      track: this.querySelector('.track'),
-      ticks: this.querySelector('.ticks'),
-      play: this.querySelector('.play'),
-      speed: this.querySelector('.speed'),
-      spanBar: this.querySelector('.span-bar'),
+      track: this.querySelector('.timeline__track'),
+      ticks: this.querySelector('.timeline__ticks'),
+      play: this.querySelector('.timeline__play'),
+      speed: this.querySelector('.timeline__speed'),
+      spanBar: this.querySelector('.timeline__span-bar'),
     };
 
     const { track, play, speed } = this.#els;
@@ -82,7 +82,7 @@ class HistoriaTimeline extends HTMLElement {
   #renderTicks() {
     const width = this.#els.track.clientWidth;
     this.#els.ticks.innerHTML = makeTicks(width)
-      .map((k) => `<li style="--x:${k.t}" data-step="${k.step}">${k.label}</li>`)
+      .map((k) => `<li class="timeline__tick" style="--x:${k.t}" data-step="${k.step}">${k.label}</li>`)
       .join('');
   }
 
@@ -110,7 +110,7 @@ class HistoriaTimeline extends HTMLElement {
     const { hoveredId, selectedId } = store.state;
     const e = [hoveredId, selectedId].map((id) => this.#byId.get(id)).find((x) => x?.isSpan);
     const bar = this.#els.spanBar;
-    bar.toggleAttribute('data-open', !!e);
+    bar.classList.toggle('timeline__span-bar--open', !!e);
     if (!e) return;
     bar.dataset.kind = e.kind;
     bar.style.setProperty('--from', e.t);
@@ -144,7 +144,7 @@ class HistoriaTimeline extends HTMLElement {
   #onPointerDown = (ev) => {
     this.#dragging = true;
     this.#els.track.setPointerCapture(ev.pointerId);
-    this.toggleAttribute('data-dragging', true);
+    this.classList.add('timeline--dragging');
     store.set({ playing: false, t: this.#tFromPointer(ev) });
   };
 
@@ -154,7 +154,7 @@ class HistoriaTimeline extends HTMLElement {
 
   #onPointerUp = () => {
     this.#dragging = false;
-    this.toggleAttribute('data-dragging', false);
+    this.classList.remove('timeline--dragging');
   };
 
   #onKey = (ev) => {

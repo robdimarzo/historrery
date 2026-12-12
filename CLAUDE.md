@@ -36,11 +36,11 @@ Bring these up when the current work wraps up or when talking about sharing/depl
 ## Decisions
 - **Five kinds** (2026-12-03), in legend order: Civilization (states, empires, dynasties, archaeological cultures, non-peace treaties), Conflict (incl. peace treaties), Culture & ideas (monuments, i.e. places dated by construction; movements; plus a hand-picked canon of religions, inventions/discoveries, written works and transformations), Settlements (places dated by founding), Disasters (incl. famines, floods, fires). Religions and inventions are not kinds of their own. `build-events.mjs` sets each event's `kind` (color) and `type` (the shelf chip, e.g. "Peace treaty", "Monument") via `CATEGORY_ORDER`; `curation.json` can override both. Protected areas (parks) are dropped unless hand-picked. The canon lives in `curation.json` → `include` as objects (category, year, place, title, why): Wikidata's own classes for these are too noisy (P575 "discovered" covers continents and elements; literary works are mostly modern novels). Points, except transformations (spans). Also in Culture & ideas: universities (all up to 1800, later only ≥70 links), libraries, museums and sculptures from Wikidata, and hand-picked paintings (the painting class times out on WDQS). Museums, libraries and sculptures whose Wikidata class is a building (palace, cathedral, gate) count as Monuments. Artworks are placed where they were made, not where they are held.
 - **Extra bars** (2026-12-04, `build-events.mjs`): a battle or siege inside a war on the map needs 40/25 links (Europe+Middle East/elsewhere); monuments need 30/15. Heritage and archaeology places are sorted by Wikidata class (`classes: true` in the fetch): temples, castles, walls → Monument; tells, poleis → Settlements; unclear → Settlements.
-- **Territories stay** (2026-12-03), behind a map view switch: Events / Both / Territories (`[data-view]` on `<historia-map>`, default Both, remembered per browser in `localStorage`). Hidden layers skip their DOM work.
+- **Territories stay** (2026-12-03), behind a map view switch: Events / Both / Territories (`.map--view-events` / `--view-both` / `--view-territories` on `<historia-map class="map">`, default Both, remembered per browser in `localStorage`). Hidden layers skip their DOM work.
 
 ## Performance notes
-- Bubbles and territories live in two stacked SVGs (`.map-base`, `.map-bubbles`).
-- Territory redraws are throttled (`--territory-update-ms`); `[data-moving]` on `<historia-map>` disables territory fade-ins while time moves. Animating opacity on many SVG shapes repaints the whole layer every frame.
+- Bubbles and territories live in two stacked SVGs (`.map__layer--base`, `.map__layer--bubbles`).
+- Territory redraws are throttled (`--territory-update-ms`); `.map--moving` disables territory fade-ins while time moves. Animating opacity on many SVG shapes repaints the whole layer every frame.
 
 ## Code map
 - `src/time-scale.js`: year ↔ t (0–1) compression, ticks, eras. Single source of truth for the time axis.
@@ -58,6 +58,13 @@ Bring these up when the current work wraps up or when talking about sharing/depl
 - The user is a strong CSS / design engineer and will hands-on refine the visuals. Keep all styling in CSS files (custom-property tokens, `@layer`), never inline styles or CSS-in-JS. Expose tunable values (timings, sizes, colors) as custom properties.
 - Claude builds structure, data pipeline, interaction and animation logic.
 - Work in small, verifiable steps. Ask before adding any dependency.
+- **Class names follow BEM** (decided 2026-12-12; the user's preference, for a DOM that reads clean): `.block`, `.block__element`, `.block--modifier`, `.block__element--modifier`. Lowercase, words joined with single hyphens (`.map__territory-label`).
+  - **Blocks** are standalone components. A custom element carries its short block class on the host (`<historia-map class="map">`, `shelf`, `timeline`); smaller blocks can live inside another (`bubble`, `territory`, `tooltip`, `legend`, `view-switch`, `chip`, `fact-list`, `meanwhile`, `readout`).
+  - **Elements** belong to one block and are never nested in name: `.shelf__title`, not `.shelf__body__title`. If something inside an element has its own parts, make it a block.
+  - **State is a modifier class**, set by JS: `.bubble--selected`, `.shelf--open`, `.map--moving`, `.map--view-events`. No `is-*` classes and no `data-*` attributes for state.
+  - Not modifiers: `data-kind` / `data-hue` carry values that pick a color across several blocks; `data-id` / `data-p` are JS lookups; ARIA state (`aria-pressed`) and `[hidden]` stay as they are, so the visual and the accessible state can't drift apart.
+  - Selectors are flat single classes (no nesting under the block, no tag-qualified classes). Exceptions: `.block--modifier .block__element`, pseudo-classes, and plain tags for prose inside a text element (`.map__credits a`).
+  - Don't use a class purely as a JS hook when an element class already names the thing; query the BEM class.
 - Claude tooling in `.claude/`: the `refresh-data` skill (data pipeline + coverage diff) and a PostToolUse hook (`hooks/check-inline-styles.mjs`) that rejects real CSS properties set from JS or `style=""` in `src/` (custom properties `--x` are allowed).
 
 ## Stack rules

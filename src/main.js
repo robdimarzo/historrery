@@ -22,5 +22,5 @@ if (territories) {
   shelf.extraEntries = entries;
 }
 
-document.querySelector('.event-count').textContent = events.length.toLocaleString('en-US');
-document.documentElement.toggleAttribute('data-loading', false);
+document.querySelector('.site-header__count').textContent = events.length.toLocaleString('en-US');
+map.classList.remove('map--loading');

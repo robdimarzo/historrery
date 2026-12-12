@@ -1,12 +1,14 @@
-historia-shelf {
+/* ── Shelf block: <historia-shelf class="shelf"> ── */
+.shelf {
   grid-area: shelf;
   min-height: 0;
   view-transition-name: shelf;
 
-  &:not([data-open]) { display: none; }
+  &:not(.shelf--open) { display: none; }
 }
 
-.shelf {
+/* The non-modal <dialog> inside the host. */
+.shelf__panel {
   position: static;
   width: var(--shelf-width);
   height: 100%;
@@ -19,7 +21,7 @@ historia-shelf {
   color: inherit;
 }
 
-.shelf-close {
+.shelf__close {
   position: sticky;
   top: 0.75rem;
   float: right;
@@ -36,21 +38,21 @@ historia-shelf {
   cursor: pointer;
 }
 
-.shelf-image {
+.shelf__image {
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   background: var(--color-land);
 }
 
-.shelf-body {
+.shelf__body {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.25rem 1.5rem 2rem;
 }
 
-.shelf-kicker {
+.shelf__kicker {
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -58,6 +60,76 @@ historia-shelf {
   color: var(--color-text-muted);
 }
 
+.shelf__source {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.shelf__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-l);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.shelf__summary {
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+/* Details loaded after the shelf opens (src/details.js). */
+.shelf__details {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  &[hidden] { display: none; }
+}
+
+.shelf__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.shelf__credit {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+
+  a { color: inherit; text-underline-offset: 2px; }
+}
+
+.shelf__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1rem;
+  font-size: var(--text-s);
+}
+
+.shelf__fact-label { color: var(--color-text-muted); }
+.shelf__fact-value { min-width: 0; font-variant-numeric: tabular-nums; }
+
+.shelf__links {
+  display: flex;
+  gap: 1rem;
+  font-size: var(--text-s);
+}
+
+.shelf__link { color: var(--color-accent); text-underline-offset: 3px; }
+
+.shelf__subhead {
+  margin-top: 0.75rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* ── Chip block (kind or territory label) ── */
 .chip {
   padding: 0.125rem 0.5rem;
   border-radius: 999px;
@@ -72,64 +144,12 @@ historia-shelf {
   color: var(--territory-color);
 }
 
-.shelf-source {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
+/* ── Fact-list block (connections inside a facts row) ── */
+.fact-list__item { display: inline; }
+.fact-list__item:not(:last-child)::after { content: ", "; }
+.fact-list__item--more { color: var(--color-text-muted); }
 
-.shelf-title {
-  font-family: var(--font-serif);
-  font-size: var(--text-l);
-  font-weight: 600;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-.shelf-summary {
-  color: var(--color-text-muted);
-  line-height: 1.5;
-}
-
-/* Details loaded after the shelf opens (src/details.js). */
-.shelf-details {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-
-  &[hidden] { display: none; }
-}
-
-.shelf-intro {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-
-.shelf-credit {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-
-  a { color: inherit; text-underline-offset: 2px; }
-}
-
-.shelf-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.5rem 1rem;
-  font-size: var(--text-s);
-
-  dt { color: var(--color-text-muted); }
-  dd { min-width: 0; font-variant-numeric: tabular-nums; }
-}
-
-.fact-list {
-  li { display: inline; }
-  li:not(:last-child)::after { content: ", "; }
-}
-
-.fact-link {
+.fact-list__link {
   padding: 0;
   border: 0;
   background: none;
@@ -142,47 +162,35 @@ historia-shelf {
   cursor: pointer;
 }
 
-.fact-more { color: var(--color-text-muted); }
-
-.shelf-links {
-  display: flex;
-  gap: 1rem;
-  font-size: var(--text-s);
-
-  a { color: var(--color-accent); text-underline-offset: 3px; }
-}
-
-.shelf-subhead {
-  margin-top: 0.75rem;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
+/* ── Meanwhile block ("Meanwhile, elsewhere") ── */
 .meanwhile {
   display: flex;
   flex-direction: column;
+}
 
-  button {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    width: 100%;
-    padding: 0.5rem 0 0.5rem 0.75rem;
-    border: 0;
-    border-left: 3px solid var(--kind-color);
-    background: none;
-    text-align: left;
-    cursor: pointer;
+.meanwhile__item + .meanwhile__item { margin-top: 0.25rem; }
 
-    &:hover .mw-title { text-decoration: underline; text-underline-offset: 3px; }
-  }
+.meanwhile__button {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.5rem 0 0.5rem 0.75rem;
+  border: 0;
+  border-left: 3px solid var(--kind-color);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
 
-  li + li { margin-top: 0.25rem; }
-  .mw-title { min-width: 0; text-wrap: pretty; }
-  .mw-date { flex: none; color: var(--color-text-muted); font-size: var(--text-s); font-variant-numeric: tabular-nums; }
+.meanwhile__title { min-width: 0; text-wrap: pretty; }
+.meanwhile__button:hover .meanwhile__title { text-decoration: underline; text-underline-offset: 3px; }
+
+.meanwhile__date {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
 }
 
 ::view-transition-group(shelf) { animation-duration: 220ms; animation-timing-function: var(--ease-out); }

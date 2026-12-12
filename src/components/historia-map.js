@@ -15,7 +15,7 @@ import { fromCliopatriaYear, isOngoing } from '../territories.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-// Which layers the map shows. Stored as [data-view] on <historia-map>; map.css
+// Which layers the map shows. Set as a .map--view-<id> modifier on the host; map.css
 // hides the other layer, and the hidden layer skips its DOM work.
 const VIEWS = [
   { id: 'events', label: 'Events' },
@@ -63,33 +63,33 @@ class HistoriaMap extends HTMLElement {
     this.innerHTML = `
       <!-- Two stacked SVGs: bubbles change every frame, territories only when
            borders change. Separate layers keep the bubbles from repainting the map. -->
-      <div class="map-stack">
-        <svg class="map map-base" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map of historical territories and events">
-          <path class="sphere" d="${path({ type: 'Sphere' })}"></path>
-          <path class="graticule" d="${path(geoGraticule10())}"></path>
-          <path class="land" d="${path(feature(land110m, land110m.objects.land))}"></path>
-          <g class="territories"></g>
-          <g class="territory-labels" aria-hidden="true"></g>
+      <div class="map__stack">
+        <svg class="map__layer map__layer--base" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map of historical territories and events">
+          <path class="map__sphere" d="${path({ type: 'Sphere' })}"></path>
+          <path class="map__graticule" d="${path(geoGraticule10())}"></path>
+          <path class="map__land" d="${path(feature(land110m, land110m.objects.land))}"></path>
+          <g class="map__territories"></g>
+          <g class="map__territory-labels" aria-hidden="true"></g>
         </svg>
-        <svg class="map map-bubbles" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-          <g class="bubbles"></g>
+        <svg class="map__layer map__layer--bubbles" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <g class="map__bubbles"></g>
         </svg>
       </div>
       <div class="readout" aria-live="polite">
-        <div class="readout-year"></div>
-        <div class="readout-meta"></div>
+        <div class="readout__year"></div>
+        <div class="readout__meta"></div>
       </div>
-      <div class="map-footer">
+      <div class="map__footer">
       <div class="legend">
         <fieldset class="view-switch">
-          <legend>Show</legend>
-          ${VIEWS.map((v) => `<label><input type="radio" name="map-view" value="${v.id}"><span>${v.label}</span></label>`).join('')}
+          <legend class="view-switch__legend">Show</legend>
+          ${VIEWS.map((v) => `<label class="view-switch__option"><input class="view-switch__input" type="radio" name="map-view" value="${v.id}"><span class="view-switch__label">${v.label}</span></label>`).join('')}
         </fieldset>
-        <ul class="legend-kinds">
-          ${KINDS.map((k) => `<li data-kind="${k.id}">${k.label}</li>`).join('')}
+        <ul class="legend__kinds">
+          ${KINDS.map((k) => `<li class="legend__kind" data-kind="${k.id}">${k.label}</li>`).join('')}
         </ul>
       </div>
-      <p class="credits">
+      <p class="map__credits">
         Events: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> ·
         Territories: <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a>,
         Seshat Global History Databank (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), simplified
@@ -98,11 +98,11 @@ class HistoriaMap extends HTMLElement {
       <div class="tooltip" role="tooltip"></div>
     `;
     this.#els = {
-      territories: this.querySelector('.territories'),
-      labels: this.querySelector('.territory-labels'),
-      bubbles: this.querySelector('.bubbles'),
-      year: this.querySelector('.readout-year'),
-      meta: this.querySelector('.readout-meta'),
+      territories: this.querySelector('.map__territories'),
+      labels: this.querySelector('.map__territory-labels'),
+      bubbles: this.querySelector('.map__bubbles'),
+      year: this.querySelector('.readout__year'),
+      meta: this.querySelector('.readout__meta'),
       tooltip: this.querySelector('.tooltip'),
     };
 
@@ -154,10 +154,10 @@ class HistoriaMap extends HTMLElement {
         // How far through its lifetime the span is: 0 at its start, 1 at its end.
         const progress = Math.min(1, Math.max(0, (year - e.year) / (e.end - e.year)));
         g.style.setProperty('--progress', progress.toFixed(3));
-        g.classList.toggle('is-active', year >= e.year && year <= e.end);
+        g.classList.toggle('bubble--active', year >= e.year && year <= e.end);
       }
-      g.classList.toggle('is-selected', e.id === selectedId);
-      g.classList.toggle('is-hovered', e.id === hoveredId);
+      g.classList.toggle('bubble--selected', e.id === selectedId);
+      g.classList.toggle('bubble--hovered', e.id === hoveredId);
     }
 
     for (const [id, g] of this.#bubbles) {
@@ -181,8 +181,8 @@ class HistoriaMap extends HTMLElement {
 
   #setView(view) {
     this.#view = view;
-    this.dataset.view = view;
-    for (const input of this.querySelectorAll('.view-switch input')) input.checked = input.value === view;
+    for (const v of VIEWS) this.classList.toggle(`map--view-${v.id}`, v.id === view);
+    for (const input of this.querySelectorAll('.view-switch__input')) input.checked = input.value === view;
     try { localStorage.setItem(VIEW_KEY, view); } catch {}
     // Hidden layers skip their DOM work, so force a fresh territory pass on return.
     this.#territoryYear = null;
@@ -194,7 +194,7 @@ class HistoriaMap extends HTMLElement {
   // Sizes, colors and the span growth curve all come from map.css.
   #createBubble(e) {
     const g = document.createElementNS(SVG, 'g');
-    g.setAttribute('class', e.isSpan ? 'bubble is-span' : 'bubble');
+    g.setAttribute('class', e.isSpan ? 'bubble bubble--span' : 'bubble');
     g.dataset.id = e.id;
     g.dataset.kind = e.kind;
     g.style.setProperty('--rank', e.rank);
@@ -202,7 +202,7 @@ class HistoriaMap extends HTMLElement {
     if (e.isSpan) g.style.setProperty('--duration', Math.min(1, Math.log10(e.end - e.year) / 3).toFixed(3));
 
     const dot = document.createElementNS(SVG, 'circle');
-    dot.setAttribute('class', 'bubble-dot');
+    dot.setAttribute('class', 'bubble__dot');
     dot.setAttribute('cx', e.x.toFixed(1));
     dot.setAttribute('cy', e.y.toFixed(1));
     dot.setAttribute('r', '5');
@@ -222,14 +222,14 @@ class HistoriaMap extends HTMLElement {
   #lastT = null;
   #movingTimer = 0;
 
-  // [data-moving] is on while time is changing, so CSS can skip costly effects
+  // .map--moving is on while time is changing, so CSS can skip costly effects
   // (e.g. territory fade-ins) mid-scrub and use them once things settle.
   #markMoving(t) {
     if (t === this.#lastT) return;
     this.#lastT = t;
-    this.toggleAttribute('data-moving', true);
+    this.classList.add('map--moving');
     clearTimeout(this.#movingTimer);
-    this.#movingTimer = setTimeout(() => this.toggleAttribute('data-moving', false), 250);
+    this.#movingTimer = setTimeout(() => this.classList.remove('map--moving'), 250);
   }
 
   #renderTerritories(year) {
@@ -274,7 +274,7 @@ class HistoriaMap extends HTMLElement {
       if (row.c) {
         if (!shape.label) {
           shape.label = document.createElementNS(SVG, 'text');
-          shape.label.setAttribute('class', 'territory-label');
+          shape.label.setAttribute('class', 'map__territory-label');
           shape.label.textContent = polities[p].n;
           this.#els.labels.append(shape.label);
         }
@@ -303,21 +303,21 @@ class HistoriaMap extends HTMLElement {
   #showTooltip({ title, sub, x, y, kind = null, hue = null }) {
     const host = this.getBoundingClientRect();
     const tip = this.#els.tooltip;
-    tip.innerHTML = `<strong></strong><span></span>`;
+    tip.innerHTML = `<strong class="tooltip__title"></strong><span class="tooltip__meta"></span>`;
     tip.firstChild.textContent = title;
     tip.lastChild.textContent = sub;
     tip.style.setProperty('--x', `${x - host.left}px`);
     tip.style.setProperty('--y', `${y - host.top}px`);
     if (kind) tip.dataset.kind = kind; else delete tip.dataset.kind;
     if (hue != null) tip.dataset.hue = hue; else delete tip.dataset.hue;
-    tip.toggleAttribute('data-open', true);
+    tip.classList.add('tooltip--open');
   }
 
   #onOver = (ev) => {
     const c = ev.target.closest('.bubble');
     if (!c) return;
     const e = this.#byId(c.dataset.id);
-    const box = c.querySelector('.bubble-dot').getBoundingClientRect();
+    const box = c.querySelector('.bubble__dot').getBoundingClientRect();
     this.#tipSource = 'bubble';
     this.#showTooltip({ title: e.title, sub: dateLabel(e), x: box.left + box.width / 2, y: box.top, kind: e.kind });
     store.set({ hoveredId: e.id });
@@ -345,7 +345,7 @@ class HistoriaMap extends HTMLElement {
   #markSelectedTerritory(selectedId) {
     if (!this.#territories) return;
     for (const [p, shape] of this.#shapes) {
-      shape.el.classList.toggle('is-selected', selectedId != null && this.#territories.selectIds[p] === selectedId);
+      shape.el.classList.toggle('territory--selected', selectedId != null && this.#territories.selectIds[p] === selectedId);
     }
   }
 
@@ -354,7 +354,7 @@ class HistoriaMap extends HTMLElement {
   };
 
   #hideTooltip() {
-    this.#els.tooltip.toggleAttribute('data-open', false);
+    this.#els.tooltip.classList.remove('tooltip--open');
     this.#tipSource = null;
     store.set({ hoveredId: null });
   }

@@ -43,7 +43,7 @@ class HistoriaShelf extends HTMLElement {
   }
 
   connectedCallback() {
-    this.innerHTML = `<dialog class="shelf" aria-labelledby="shelf-title"></dialog>`;
+    this.innerHTML = `<dialog class="shelf__panel" aria-labelledby="shelf-title"></dialog>`;
     this.#dialog = this.querySelector('dialog');
     this.#dialog.addEventListener('click', this.#onClick);
     document.addEventListener('keydown', (ev) => {
@@ -65,7 +65,7 @@ class HistoriaShelf extends HTMLElement {
     const e = this.#byId.get(store.state.selectedId);
     if (!e) {
       this.#dialog.close();
-      this.toggleAttribute('data-open', false);
+      this.classList.remove('shelf--open');
       return;
     }
 
@@ -80,19 +80,19 @@ class HistoriaShelf extends HTMLElement {
 
     const img = thumb(e.image);
     this.#dialog.innerHTML = `
-      <button class="shelf-close" type="button" aria-label="Close">×</button>
-      ${img ? `<img class="shelf-image" src="${img}" alt="" loading="lazy">` : ''}
-      <div class="shelf-body">
-        <p class="shelf-kicker"><span class="chip"></span><span class="shelf-date"></span></p>
-        <h2 id="shelf-title" class="shelf-title"></h2>
-        <p class="shelf-summary"></p>
-        <div class="shelf-details" hidden></div>
-        <p class="shelf-links">
-          ${e.source.wikipedia ? `<a class="link-wikipedia" target="_blank" rel="noopener">Wikipedia ↗</a>` : ''}
-          ${e.source.wikidata ? `<a class="link-wikidata" target="_blank" rel="noopener">Wikidata ↗</a>` : ''}
+      <button class="shelf__close" type="button" aria-label="Close">×</button>
+      ${img ? `<img class="shelf__image" src="${img}" alt="" loading="lazy">` : ''}
+      <div class="shelf__body">
+        <p class="shelf__kicker"><span class="chip"></span><span class="shelf__date"></span></p>
+        <h2 id="shelf-title" class="shelf__title"></h2>
+        <p class="shelf__summary"></p>
+        <div class="shelf__details" hidden></div>
+        <p class="shelf__links">
+          ${e.source.wikipedia ? `<a class="shelf__link shelf__link--wikipedia" target="_blank" rel="noopener">Wikipedia ↗</a>` : ''}
+          ${e.source.wikidata ? `<a class="shelf__link shelf__link--wikidata" target="_blank" rel="noopener">Wikidata ↗</a>` : ''}
         </p>
-        ${e.isTerritory ? `<p class="shelf-source">Territory and borders from Cliopatria (Seshat Global History Databank)</p>` : ''}
-        ${meanwhile.length ? `<h3 class="shelf-subhead">Meanwhile, elsewhere</h3><ul class="meanwhile"></ul>` : ''}
+        ${e.isTerritory ? `<p class="shelf__source">Territory and borders from Cliopatria (Seshat Global History Databank)</p>` : ''}
+        ${meanwhile.length ? `<h3 class="shelf__subhead">Meanwhile, elsewhere</h3><ul class="meanwhile"></ul>` : ''}
       </div>
     `;
     // Text from the dataset goes in via textContent, never as HTML.
@@ -104,21 +104,22 @@ class HistoriaShelf extends HTMLElement {
       chip.textContent = e.type ?? kindLabel[e.kind];
       chip.dataset.kind = e.kind;
     }
-    this.#dialog.querySelector('.link-wikipedia')?.setAttribute('href', e.source.wikipedia);
-    this.#dialog.querySelector('.link-wikidata')?.setAttribute('href', e.source.wikidata);
-    this.#dialog.querySelector('.shelf-date').textContent = longDateLabel(e);
-    this.#dialog.querySelector('.shelf-title').textContent = e.title;
-    this.#dialog.querySelector('.shelf-summary').textContent = e.summary ?? '';
+    this.#dialog.querySelector('.shelf__link--wikipedia')?.setAttribute('href', e.source.wikipedia);
+    this.#dialog.querySelector('.shelf__link--wikidata')?.setAttribute('href', e.source.wikidata);
+    this.#dialog.querySelector('.shelf__date').textContent = longDateLabel(e);
+    this.#dialog.querySelector('.shelf__title').textContent = e.title;
+    this.#dialog.querySelector('.shelf__summary').textContent = e.summary ?? '';
     const list = this.#dialog.querySelector('.meanwhile');
     for (const o of meanwhile) {
       const li = document.createElement('li');
-      li.innerHTML = `<button type="button" data-id="${o.id}" data-kind="${o.kind}"><span class="mw-title"></span><span class="mw-date"></span></button>`;
-      li.querySelector('.mw-title').textContent = o.title;
-      li.querySelector('.mw-date').textContent = dateLabel(o);
+      li.className = 'meanwhile__item';
+      li.innerHTML = `<button class="meanwhile__button" type="button" data-id="${o.id}" data-kind="${o.kind}"><span class="meanwhile__title"></span><span class="meanwhile__date"></span></button>`;
+      li.querySelector('.meanwhile__title').textContent = o.title;
+      li.querySelector('.meanwhile__date').textContent = dateLabel(o);
       list.append(li);
     }
 
-    this.toggleAttribute('data-open', true);
+    this.classList.add('shelf--open');
     if (!this.#dialog.open) this.#dialog.show();
 
     const render = ++this.#renders;
@@ -129,29 +130,31 @@ class HistoriaShelf extends HTMLElement {
 
   /** Wikipedia intro, then facts (deaths, connections). Text goes in via textContent. */
   #renderDetails(e, d) {
-    const box = this.#dialog.querySelector('.shelf-details');
+    const box = this.#dialog.querySelector('.shelf__details');
     if (d.intro) {
       const intro = document.createElement('div');
-      intro.className = 'shelf-intro';
+      intro.className = 'shelf__intro';
       for (const para of d.intro.split(/\n+/)) {
         const p = document.createElement('p');
         p.textContent = para;
         intro.append(p);
       }
       const credit = document.createElement('p');
-      credit.className = 'shelf-credit';
-      credit.innerHTML = `From <a class="credit-article" target="_blank" rel="noopener">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>`;
-      credit.querySelector('.credit-article').href = e.source.wikipedia;
+      credit.className = 'shelf__credit';
+      credit.innerHTML = `From <a target="_blank" rel="noopener">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>`;
+      credit.querySelector('a').href = e.source.wikipedia;
       intro.append(credit);
       box.append(intro);
     }
 
     const dl = document.createElement('dl');
-    dl.className = 'shelf-facts';
+    dl.className = 'shelf__facts';
     const row = (label, ...values) => {
       const dt = document.createElement('dt');
+      dt.className = 'shelf__fact-label';
       dt.textContent = label;
       const dd = document.createElement('dd');
+      dd.className = 'shelf__fact-value';
       dd.append(...values);
       dl.append(dt, dd);
     };
@@ -167,9 +170,10 @@ class HistoriaShelf extends HTMLElement {
       ul.className = 'fact-list';
       for (const x of items.slice(0, FACT_MAX)) {
         const li = document.createElement('li');
+        li.className = 'fact-list__item';
         const ours = this.#byId.get(x.id);
         if (ours) {
-          li.innerHTML = `<button type="button" class="fact-link"></button>`;
+          li.innerHTML = `<button type="button" class="fact-list__link"></button>`;
           li.firstChild.dataset.id = x.id;
           li.firstChild.textContent = ours.title;
         } else li.textContent = x.label ?? x.id;
@@ -177,7 +181,7 @@ class HistoriaShelf extends HTMLElement {
       }
       if (items.length > FACT_MAX) {
         const li = document.createElement('li');
-        li.className = 'fact-more';
+        li.className = 'fact-list__item fact-list__item--more';
         li.textContent = `+${items.length - FACT_MAX} more`;
         ul.append(li);
       }
@@ -188,7 +192,7 @@ class HistoriaShelf extends HTMLElement {
   }
 
   #onClick = (ev) => {
-    if (ev.target.closest('.shelf-close')) return store.set({ selectedId: null });
+    if (ev.target.closest('.shelf__close')) return store.set({ selectedId: null });
     const pick = ev.target.closest('[data-id]');
     if (pick) store.set({ selectedId: pick.dataset.id });
   };

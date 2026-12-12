@@ -1,284 +1,286 @@
-historia-map {
+/* ── Map block: <historia-map class="map"> ── */
+.map {
   grid-area: map;
   position: relative;
   min-height: 0;
   padding: 0.5rem 1.5rem;
+}
 
-  .map-stack {
-    display: grid;
-    width: 100%;
-    height: 100%;
+.map__stack {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+
+.map__layer {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+
+/* Bubbles sit on top but only the bubbles catch the pointer, so territories
+   underneath stay hoverable. Separate compositing layers per SVG. */
+.map__layer--bubbles { pointer-events: none; will-change: transform; }
+.map__layer--base { will-change: transform; }
+.map__bubbles { pointer-events: auto; }
+.map--loading .map__bubbles { opacity: 0; }
+
+.map__sphere { fill: var(--color-ocean); }
+.map__graticule { fill: none; stroke: var(--color-graticule); stroke-width: 0.5; }
+.map__land { fill: var(--color-land); stroke: var(--color-land-edge); stroke-width: 0.5; }
+
+/* ── Views: .map--view-events | --view-both | --view-territories ── */
+.map--view-events :is(.map__territories, .map__territory-labels) { display: none; }
+.map--view-territories :is(.map__layer--bubbles, .legend__kinds) { display: none; }
+
+/* ── Bubble block ──
+   Set by JS on each .bubble:
+   --strength  1 at the scrubber's moment (or anywhere inside a span) → 0 at the window edge
+   --rank      0–1 notability within category and region
+   --progress  spans only: 0 at the start of the event's lifetime → 1 at its end */
+.bubble {
+  --bubble-scale: calc(
+    (var(--bubble-min-scale) + var(--rank) * (var(--bubble-max-scale) - var(--bubble-min-scale)))
+    * (1 - var(--bubble-edge-scale) + var(--strength) * var(--bubble-edge-scale))
+  );
+  opacity: calc(0.15 + var(--strength) * 0.85);
+  cursor: pointer;
+}
+
+.bubble__dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(var(--bubble-scale));
+  fill: var(--kind-color);
+  fill-opacity: 0.78;
+  stroke: var(--color-surface);
+  stroke-width: 1;
+  transition: fill-opacity 150ms var(--ease-out), stroke 150ms;
+}
+
+.bubble:is(.bubble--hovered, .bubble--selected) .bubble__dot {
+  fill-opacity: 1;
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+}
+
+/* Long events have no extra chrome. They fade in and out slowly
+   (--history-span-fade), are bigger the longer they lasted (--duration), and
+   swell to full size mid-life then shrink toward their fall:
+   sin(progress × 180°) is 0 at the start, 1 halfway, 0 at the end. */
+.bubble--span {
+  --span-life: sin(calc(var(--progress, 0) * 180deg));
+  --bubble-scale: calc(
+    (var(--bubble-min-scale) + var(--rank) * (var(--bubble-max-scale) - var(--bubble-min-scale)))
+    * (1 - var(--bubble-edge-scale) + var(--strength) * var(--bubble-edge-scale))
+    * (1 + var(--span-size-boost) * var(--duration, 0))
+    * (1 - var(--span-swell) + var(--span-swell) * var(--span-life))
+  );
+}
+
+.bubble--span .bubble__dot { fill-opacity: 0.6; }
+.bubble--span:is(.bubble--hovered, .bubble--selected) .bubble__dot { fill-opacity: 1; }
+
+/* ── Readout block (year + window size, top left) ── */
+.readout {
+  position: absolute;
+  top: 1rem;
+  left: 2.25rem;
+  pointer-events: none;
+}
+
+.readout__year {
+  font-family: var(--font-serif);
+  font-size: var(--text-year);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.readout__meta {
+  margin-top: 0.375rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Territory block ── */
+.territory {
+  fill: var(--territory-color);
+  fill-opacity: var(--territory-fill-opacity);
+  stroke: var(--territory-color);
+  stroke-opacity: var(--territory-edge-opacity);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  transition: opacity var(--territory-fade-in) var(--ease-out), fill-opacity 150ms;
+  cursor: pointer;
+
+  /* New polities fade in as they rise… */
+  @starting-style { opacity: 0; }
+}
+
+.territory:hover:not(.territory--selected) { fill-opacity: calc(var(--territory-fill-opacity) + 0.2); }
+
+.territory--selected {
+  fill-opacity: calc(var(--territory-fill-opacity) + 0.3);
+  stroke: var(--color-text);
+  stroke-opacity: 1;
+  stroke-width: 1.2;
+}
+
+/* …but not while time is moving: hundreds of simultaneous fades would
+   repaint the whole map every frame. */
+.map--moving .territory { transition: none; }
+
+.map__territory-label {
+  font-family: var(--font-serif);
+  font-size: 7px;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: var(--color-text);
+  fill-opacity: 0.7;
+  paint-order: stroke;
+  stroke: var(--color-ocean);
+  stroke-width: 2.5px;
+  stroke-opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Legend (left) and credits (right) share one row that wraps when narrow. */
+.map__footer {
+  position: absolute;
+  inset: auto 2.25rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  pointer-events: none;
+
+  > * { pointer-events: auto; }
+}
+
+.map__credits {
+  max-width: 22rem;
+  margin-left: auto;
+  font-size: 0.625rem;
+  line-height: 1.4;
+  text-align: right;
+  color: var(--color-text-muted);
+  opacity: 0.8;
+
+  a { color: inherit; text-underline-offset: 2px; }
+}
+
+/* ── Legend block ── */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.legend__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.legend__kind {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+
+  &::before {
+    content: "";
+    width: 0.625rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--kind-color);
   }
+}
 
-  .map {
-    grid-area: 1 / 1;
-    width: 100%;
-    height: 100%;
-  }
+/* ── View-switch block: segmented control built from native radios (keyboard: arrow keys) ── */
+.view-switch {
+  display: flex;
+  padding: 2px;
+  margin: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+}
 
-  /* Bubbles sit on top but only the bubbles catch the pointer, so territories
-     underneath stay hoverable. Separate compositing layers per SVG. */
-  .map-bubbles { pointer-events: none; will-change: transform; }
-  .map-base { will-change: transform; }
-  .bubbles { pointer-events: auto; }
+.view-switch__legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 
-  .sphere { fill: var(--color-ocean); }
-  .graticule { fill: none; stroke: var(--color-graticule); stroke-width: 0.5; }
-  .land { fill: var(--color-land); stroke: var(--color-land-edge); stroke-width: 0.5; }
+.view-switch__option {
+  position: relative;
+  cursor: pointer;
+}
 
-  /* Set by JS on each .bubble:
-     --strength  1 at the scrubber's moment (or anywhere inside a span) → 0 at the window edge
-     --rank      0–1 notability within category and region
-     --progress  spans only: 0 at the start of the event's lifetime → 1 at its end */
-  .bubble {
-    --bubble-scale: calc(
-      (var(--bubble-min-scale) + var(--rank) * (var(--bubble-max-scale) - var(--bubble-min-scale)))
-      * (1 - var(--bubble-edge-scale) + var(--strength) * var(--bubble-edge-scale))
-    );
-    opacity: calc(0.15 + var(--strength) * 0.85);
-    cursor: pointer;
+.view-switch__input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
 
-    circle {
-      transform-box: fill-box;
-      transform-origin: center;
-      transform: scale(var(--bubble-scale));
-    }
-  }
+.view-switch__label {
+  display: block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-weight: 500;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
 
-  .bubble-dot {
-    fill: var(--kind-color);
-    fill-opacity: 0.78;
-    stroke: var(--color-surface);
-    stroke-width: 1;
-    transition: fill-opacity 150ms var(--ease-out), stroke 150ms;
-  }
+.view-switch__option:hover .view-switch__label { color: var(--color-text); }
 
-  .bubble:is(.is-hovered, .is-selected) .bubble-dot {
-    fill-opacity: 1;
-    stroke: var(--color-text);
-    stroke-width: 1.5;
-  }
+.view-switch__input:checked + .view-switch__label {
+  background: var(--color-text);
+  color: var(--color-surface);
+}
 
-  /* Long events have no extra chrome. They fade in and out slowly
-     (--history-span-fade), are bigger the longer they lasted (--duration), and
-     swell to full size mid-life then shrink toward their fall:
-     sin(progress × 180°) is 0 at the start, 1 halfway, 0 at the end. */
-  .is-span {
-    --span-life: sin(calc(var(--progress, 0) * 180deg));
-    --bubble-scale: calc(
-      (var(--bubble-min-scale) + var(--rank) * (var(--bubble-max-scale) - var(--bubble-min-scale)))
-      * (1 - var(--bubble-edge-scale) + var(--strength) * var(--bubble-edge-scale))
-      * (1 + var(--span-size-boost) * var(--duration, 0))
-      * (1 - var(--span-swell) + var(--span-swell) * var(--span-life))
-    );
+.view-switch__input:focus-visible + .view-switch__label {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
 
-    .bubble-dot { fill-opacity: 0.6; }
-    &:is(.is-hovered, .is-selected) .bubble-dot { fill-opacity: 1; }
-  }
+/* ── Tooltip block ── */
+.tooltip {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% calc(-100% - 8px);
+  display: none;
+  flex-direction: column;
+  gap: 0.125rem;
+  max-width: 16rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--kind-color);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+  font-size: var(--text-s);
+  pointer-events: none;
+}
 
-  .readout {
-    position: absolute;
-    top: 1rem;
-    left: 2.25rem;
-    pointer-events: none;
-  }
+.tooltip[data-hue] { border-left-color: var(--territory-color); }
 
-  .readout-year {
-    font-family: var(--font-serif);
-    font-size: var(--text-year);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums lining-nums;
-  }
+.tooltip--open { display: flex; }
 
-  .readout-meta {
-    margin-top: 0.375rem;
-    color: var(--color-text-muted);
-    font-size: var(--text-s);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* ── Territories ── */
-  .territory {
-    fill: var(--territory-color);
-    fill-opacity: var(--territory-fill-opacity);
-    stroke: var(--territory-color);
-    stroke-opacity: var(--territory-edge-opacity);
-    stroke-width: 0.6;
-    stroke-linejoin: round;
-    transition: opacity var(--territory-fade-in) var(--ease-out), fill-opacity 150ms;
-
-    /* New polities fade in as they rise… */
-    @starting-style { opacity: 0; }
-
-    cursor: pointer;
-
-    &:hover { fill-opacity: calc(var(--territory-fill-opacity) + 0.2); }
-
-    &.is-selected {
-      fill-opacity: calc(var(--territory-fill-opacity) + 0.3);
-      stroke: var(--color-text);
-      stroke-opacity: 1;
-      stroke-width: 1.2;
-    }
-  }
-
-  /* …but not while time is moving: hundreds of simultaneous fades would
-     repaint the whole map every frame. */
-  &[data-moving] .territory { transition: none; }
-
-  .territory-label {
-    font-family: var(--font-serif);
-    font-size: 7px;
-    font-style: italic;
-    letter-spacing: 0.04em;
-    text-anchor: middle;
-    dominant-baseline: middle;
-    fill: var(--color-text);
-    fill-opacity: 0.7;
-    paint-order: stroke;
-    stroke: var(--color-ocean);
-    stroke-width: 2.5px;
-    stroke-opacity: 0.6;
-    pointer-events: none;
-  }
-
-  /* ── Views: [data-view] = events | both | territories ── */
-  &[data-view="events"] :is(.territories, .territory-labels) { display: none; }
-  &[data-view="territories"] :is(.map-bubbles, .legend-kinds) { display: none; }
-
-  /* Legend (left) and credits (right) share one row that wraps when narrow. */
-  .map-footer {
-    position: absolute;
-    inset: auto 2.25rem 1rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0.5rem 2rem;
-    pointer-events: none;
-
-    > * { pointer-events: auto; }
-  }
-
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 1.25rem;
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .legend-kinds {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-
-    li {
-      display: flex;
-      align-items: center;
-      gap: 0.375rem;
-
-      &::before {
-        content: "";
-        width: 0.625rem;
-        aspect-ratio: 1;
-        border-radius: 50%;
-        background: var(--kind-color);
-      }
-    }
-  }
-
-  /* Segmented control built from native radios (keyboard: arrow keys). */
-  .view-switch {
-    display: flex;
-    padding: 2px;
-    margin: 0;
-    border: 1px solid var(--color-line);
-    border-radius: 999px;
-    background: var(--color-surface);
-
-    legend {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-
-    label {
-      position: relative;
-      cursor: pointer;
-    }
-
-    input {
-      position: absolute;
-      inset: 0;
-      margin: 0;
-      opacity: 0;
-      cursor: pointer;
-    }
-
-    span {
-      display: block;
-      padding: 0.25rem 0.75rem;
-      border-radius: 999px;
-      color: var(--color-text-muted);
-      font-weight: 500;
-      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
-    }
-
-    label:hover span { color: var(--color-text); }
-
-    input:checked + span {
-      background: var(--color-text);
-      color: var(--color-surface);
-    }
-
-    input:focus-visible + span {
-      outline: 2px solid var(--color-accent);
-      outline-offset: 1px;
-    }
-  }
-
-  .credits {
-    max-width: 22rem;
-    margin-left: auto;
-    font-size: 0.625rem;
-    line-height: 1.4;
-    text-align: right;
-    color: var(--color-text-muted);
-    opacity: 0.8;
-
-    a { color: inherit; text-underline-offset: 2px; }
-  }
-
-  .tooltip[data-hue] { border-left-color: var(--territory-color); }
-
-  .tooltip {
-    position: absolute;
-    left: var(--x);
-    top: var(--y);
-    translate: -50% calc(-100% - 8px);
-    display: none;
-    flex-direction: column;
-    gap: 0.125rem;
-    max-width: 16rem;
-    padding: 0.5rem 0.75rem;
-    border-left: 3px solid var(--kind-color);
-    border-radius: var(--radius-s);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-float);
-    font-size: var(--text-s);
-    pointer-events: none;
-
-    &[data-open] { display: flex; }
-
-    span {
-      color: var(--color-text-muted);
-      font-size: var(--text-xs);
-    }
-  }
+.tooltip__meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
 }

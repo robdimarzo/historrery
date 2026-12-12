@@ -32,12 +32,12 @@ historia-map, historia-timeline, historia-shelf { display: block; }
 }
 
 /* The seam between "history" and "orrery". */
-.wordmark-seam {
+.wordmark__seam {
   margin-inline: 0.04em;
   color: var(--color-accent);
 }
 
-.tagline {
+.site-header__tagline {
   color: var(--color-text-muted);
   font-size: var(--text-s);
 }
@@ -73,4 +73,3 @@ kbd {
   outline-offset: 2px;
 }
 
-[data-loading] historia-map .bubbles { opacity: 0; }
