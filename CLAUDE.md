@@ -29,6 +29,7 @@ Bring these up when the current work wraps up or when talking about sharing/depl
   - **Movement** (migrations, campaigns, trade routes) belongs to the later *connections* feature.
   - Done already: long events (fade/growth, timeline bar; the lifetime ring was tried and removed at the user's request), territories, rank by region, per-region slots.
 - **Loading/startup experience** (parked 2026-12-03). Measured: ~41 KB app + 453 KB events + 519 KB territories (gzip); <1 s on normal connections, ~3.5–5.5 s on slow 4G. Ideas discussed: show bubbles without waiting for territories (`Promise.all` in `main.js` blocks on both), lazy-load event details (summary/image/links) for the shelf, split data by era. The user wants to design a *nice* startup experience around this, not just optimize.
+- **Agent ideas** (parked 2026-12-12; the user liked these and wants to return to them): a read-only **data auditor** that samples events by region/era and proposes `curation.json` fixes (wrong dates, misplaced coordinates, duplicates, odd kinds); a **historian reviewer** that fact-checks generated summaries and cause → effect threads (pairs with the summary feature); a **performance checker** that scrubs the timeline in a browser and measures frame times and load size (pairs with the startup work). Also still open from that list: a `curate` skill, a `spike-writeup` skill, and hooks for dependency changes and license credits.
 - **"Summarize this moment" feature** (parked 2026-12-03, until the data is refined). AI summaries of what was going on in the world at the playhead, with threads (cause → effect) between events. Spike and findings: `docs/summary-spike.md`. Leaning: pre-generated at build time (no backend), ~70 stops along the compressed timeline (step 0.014, half-overlapping), outside knowledge allowed but links only to our own events. UI idea: live headline caption over the map that opens a summary mode in the shelf; arcs for threads later.
 
 
@@ -57,6 +58,7 @@ Bring these up when the current work wraps up or when talking about sharing/depl
 - The user is a strong CSS / design engineer and will hands-on refine the visuals. Keep all styling in CSS files (custom-property tokens, `@layer`), never inline styles or CSS-in-JS. Expose tunable values (timings, sizes, colors) as custom properties.
 - Claude builds structure, data pipeline, interaction and animation logic.
 - Work in small, verifiable steps. Ask before adding any dependency.
+- Claude tooling in `.claude/`: the `refresh-data` skill (data pipeline + coverage diff) and a PostToolUse hook (`hooks/check-inline-styles.mjs`) that rejects real CSS properties set from JS or `style=""` in `src/` (custom properties `--x` are allowed).
 
 ## Stack rules
 - Native web, **no frontend framework**: vanilla custom elements, ES modules, modern CSS with progressive enhancement.

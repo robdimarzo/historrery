@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-inline-styles.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking for inline styles"
+          }
+        ]
+      }
+    ]
+  }
+}

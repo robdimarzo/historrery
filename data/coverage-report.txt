@@ -1,83 +1,103 @@
-Raw rows: 19538  →  unique items: 10573  →  kept: 7483
-Dropped: {"curated":2,"noLabel":5,"noPlace":15,"outOfRange":22,"nullIsland":0,"belowRegionalBar":3040}  Merged near-duplicate places: 6
+
+Shelf details: 5847 events in 64 shards, 64 KB per shard on average (before gzip)
+  intro 5840 · deaths/casualties 584 · participants 1251 · cause/effect 309
+Raw rows: 21966  →  unique items: 11417  →  kept: 5855
+Dropped: {"curated":14,"noLabel":5,"noDate":0,"noPlace":15,"outOfRange":27,"nullIsland":0,"protectedArea":162,"belowRegionalBar":4389}  Merged near-duplicate places: 5
+Minor battles inside a war on the map: 717 dropped (e.g. Battle of Mycale; Battle of Sluys; Battle of Lützen; Battle of Cynoscephalae; Battle of the Dnieper; Battle of Białystok–Minsk; Battle of Sarikamish; Battle of Galicia)
+Minor monuments: 93 dropped (e.g. Basilica Aemilia; Aqua Appia; Armenian Monastic Ensembles of Iran; Eise Eisinga Planetarium; Tepe Sialk; Temple of Peace; Van Nelle Factory; Bom Jesus do Monte)
+Universities founded after 1800 below 70 links: 135 dropped (e.g. University of California; Indiana University Bloomington; Paris Institute of Political Studies; University of Southern California; University of Oslo; McGill University; Technical University of Munich; University of Virginia)
 Started at -10000 (began earlier, lasted into the timeline): 13
-  e.g. Grand Palace → Bangkok; Cardiff Castle → Cardiff; Syracuse → Syracuse; Fort Jesus Museum → Mombasa; Tell es-Sultan → Jericho; Königsberg Castle → Königsberg
-Curation: 27 fixes applied
-No coordinates (add lat/lon in data/curation.json to include): Operation Reinhard Q158044; child abductions in the Russo-Ukrainian war Q112222097; Anglo-Saxon settlement of England Q3435247; Japanese invasion of Thailand Q1200928; Second Manchu invasion of Korea Q487757; Israeli blockade of the Gaza Strip (2023–present) Q122982851; Siege of Banu Qurayza Q5500115; Invasion of Quebec (1775) Q952774; Atrocities in the Congo Free State Q1781531; Allegations of genocide of Ukrainians in the Russo-Ukrainian war Q111648183
-Long events (≥3 years): 2354  ·  with "part of": 2985
-  longest: Jōmon period (9601 yrs); Eburran industry (8000 yrs); Old Copper Complex (6500 yrs); Toalean culture (6500 yrs); neolithic revolution (6000 yrs)
+  e.g. Cardiff Castle → Cardiff; Syracuse → Syracuse; Fort Jesus Museum → Mombasa; Tell es-Sultan → Jericho; Königsberg Castle → Königsberg
+Curation: 217 fixes applied
+No coordinates (add lat/lon in data/curation.json to include): Operation Reinhard Q158044; child abductions in the Russo-Ukrainian war Q112222097; Anglo-Saxon settlement of England Q3435247; Japanese invasion of Thailand Q1200928; Second Manchu invasion of Korea Q487757; Israeli blockade of the Gaza Strip (2023–present) Q122982851; Siege of Banu Qurayza Q5500115; Invasion of Quebec (1775) Q952774; Allegations of genocide of Ukrainians in the Russo-Ukrainian war Q111648183; Atrocities in the Congo Free State Q1781531
+Long events (≥3 years): 1829  ·  with "part of": 2214
+  longest: Jōmon period (9601 yrs); Eburran industry (8000 yrs); Old Copper Complex (6500 yrs); Toalean culture (6500 yrs); Neolithic Revolution (6000 yrs)
 
 By era
-  10000–3000 BCE           123    1.6%  ███
-  3000–1000 BCE            185    2.5%  ████
-  1000 BCE–1 CE            490    6.5%  ███████████
-  1–500                    223    3.0%  █████
-  500–1000                 482    6.4%  ███████████
-  1000–1500               1044   14.0%  ███████████████████████
-  1500–1800               1358   18.1%  ██████████████████████████████
-  1800–1900               1167   15.6%  ██████████████████████████
-  1900–1950               1110   14.8%  █████████████████████████
-  1950–now                1301   17.4%  █████████████████████████████
+  10000–3000 BCE           125    2.1%  ████
+  3000–1000 BCE            178    3.0%  █████
+  1000 BCE–1 CE            443    7.6%  █████████████
+  1–500                    199    3.4%  ██████
+  500–1000                 366    6.3%  ██████████
+  1000–1500                759   13.0%  ██████████████████████
+  1500–1800               1058   18.1%  ██████████████████████████████
+  1800–1900                875   14.9%  █████████████████████████
+  1900–1950                824   14.1%  ███████████████████████
+  1950–now                1028   17.6%  █████████████████████████████
 
 By region
-  East Asia                681    9.1%  ████████
-  Middle East              809   10.8%  ██████████
-  Europe                  2544   34.0%  ██████████████████████████████
-  Africa                   898   12.0%  ███████████
-  Americas                1101   14.7%  █████████████
-  Southeast Asia           433    5.8%  █████
-  South Asia               569    7.6%  ███████
-  Central & North Asia     291    3.9%  ███
-  Other                      8    0.1%  
-  Oceania                  149    2.0%  ██
+  East Asia                579    9.9%  █████████
+  Middle East              653   11.2%  ██████████
+  Europe                  1902   32.5%  ██████████████████████████████
+  Africa                   708   12.1%  ███████████
+  Central & North Asia     253    4.3%  ████
+  Americas                 863   14.7%  ██████████████
+  Southeast Asia           350    6.0%  ██████
+  South Asia               415    7.1%  ███████
+  Other                      7    0.1%  
+  Oceania                  125    2.1%  ██
 
 By category (an event can have several)
-  culture                  148    2.0%  ███
-  archaeology              401    5.4%  ███████
-  heritage                 365    4.9%  ██████
-  city                     858   11.5%  ███████████████
-  revolution                70    0.9%  █
-  ancientcity              117    1.6%  ██
-  state                   1722   23.0%  ██████████████████████████████
-  dynasty                  232    3.1%  ████
-  battle                  1241   16.6%  ██████████████████████
-  eruption                  41    0.5%  █
-  earthquake               298    4.0%  █████
-  treaty                   855   11.4%  ███████████████
-  war                      771   10.3%  █████████████
-  siege                    288    3.8%  █████
-  invasion                  66    0.9%  █
-  conquest                  31    0.4%  █
+  culture                  148    2.5%  ████
+  archaeology              302    5.2%  ████████
+  heritage                 210    3.6%  ██████
+  city                     854   14.6%  ███████████████████████
+  sculpture                 48    0.8%  █
+  revolution                70    1.2%  ██
+  ancientcity              117    2.0%  ███
+  state                   1128   19.3%  ██████████████████████████████
+  invention                 32    0.5%  █
+  dynasty                  232    4.0%  ██████
+  museum                    83    1.4%  ██
+  battle                   613   10.5%  ████████████████
+  work                      55    0.9%  █
+  eruption                  41    0.7%  █
+  earthquake               298    5.1%  ████████
+  peacetreaty              194    3.3%  █████
+  treaty                   344    5.9%  █████████
+  religion                   8    0.1%  
+  war                      771   13.2%  █████████████████████
+  siege                    144    2.5%  ████
+  invasion                  66    1.1%  ██
+  library                   36    0.6%  █
+  conquest                  31    0.5%  █
   historical                13    0.2%  
-  assassination             49    0.7%  █
-  pandemic                  17    0.2%  
-  massacre                 240    3.2%  ████
-  movement                   2    0.0%  
-  genocide                  38    0.5%  █
+  assassination             49    0.8%  █
+  fire                      35    0.6%  █
+  pandemic                  17    0.3%  
+  massacre                 241    4.1%  ██████
+  transformation             6    0.1%  
+  painting                  28    0.5%  █
+  university                85    1.5%  ██
+  famine                    22    0.4%  █
+  movement                   5    0.1%  
+  genocide                  38    0.6%  █
+  discovery                 12    0.2%  
+  flood                     31    0.5%  █
 
 By date precision
-  millennium                54    0.7%  
+  millennium                51    0.9%  █
   unknown                    1    0.0%  
-  century                  368    4.9%  ███
-  decade                    62    0.8%  █
-  year                    3115   41.6%  ██████████████████████████
-  day                     3653   48.8%  ██████████████████████████████
-  month                    230    3.1%  ██
+  century                  337    5.8%  ████
+  decade                    79    1.3%  █
+  year                    2644   45.2%  ██████████████████████████████
+  day                     2554   43.6%  █████████████████████████████
+  month                    189    3.2%  ██
 
 Era × region
                       Africa  Americas Central & East Asia    Europe Middle Ea   Oceania     Other South Asi Southeast
-  10000–3000 BCE          14         4         5         7        51        39         0         0         1         2
-  3000–1000 BCE           48        10         4        26        25        58         1         1        12         0
-  1000 BCE–1 CE           52        11        15        42       216       113         0         1        37         3
-  1–500                    8         7         7        54        92        38         1         0        13         3
-  500–1000                46        12        29        70       172        90         1         0        36        26
-  1000–1500               81        23        52        84       532       132         0         0        85        55
-  1500–1800              103       325        42        91       482        60         5         4       185        61
-  1800–1900              169       398        30        74       272        34        62         0        75        53
-  1900–1950              117       106        50       129       441        98        44         2        24        99
-  1950–now               260       205        57       104       261       147        35         0       101       131
+  10000–3000 BCE          15         4         7         7        50        39         0         0         1         2
+  3000–1000 BCE           51        10         4        25        26        50         1         1        10         0
+  1000 BCE–1 CE           45        12        12        47       183        99         0         1        42         2
+  1–500                    8         6         6        50        75        38         1         0        12         3
+  500–1000                31        10        22        66       118        64         1         0        30        24
+  1000–1500               63        23        45        59       387        89         0         0        53        40
+  1500–1800               75       263        37        87       380        42         5         4       115        50
+  1800–1900              128       279        23        54       215        26        58         0        49        43
+  1900–1950               91        88        50        87       301        70        37         1        23        76
+  1950–now               201       168        47        97       167       136        22         0        80       110
 
-Has image: 5011 (67%)  Has en.wikipedia: 7449 (100%)  Has summary: 7439 (99%)
+Has image: 4269 (73%)  Has en.wikipedia: 5840 (100%)  Has summary: 5829 (100%)
 
 Oldest 12:
   -10000  millennium Jōmon period  [culture]
@@ -96,37 +116,36 @@ Oldest 12:
 Top by raw sitelinks:
       47  357 links  London
     1929  343 links  Vatican City
+     610  338 links  Islam
     1624  326 links  New York City
+      30  324 links  Christianity
     1841  304 links  Hong Kong
    -4000  300 links  Jerusalem
     1550  293 links  Helsinki
-    1939  292 links  World War II
-    1300  286 links  Amsterdam
 
 Sample of rank ≥ 0.98:
   -10000  Jōmon period  [culture] East Asia
-   -1599  Mycenaean Greece  [culture] Europe
-    -201  Battle of Zama  [battle] Africa
-     962  Holy Roman Empire  [state] Europe
-    1258  Siege of Baghdad  [battle,siege] Middle East
-    1517  Protestant Reformation  [movement] Europe
-    1624  New York City  [city] Americas
-    1805  Battle of Austerlitz  [battle] Europe
+   -1399  Olmecas  [culture] Americas
+     360  Hagia Sophia  [museum] Middle East
+    1066  Battle of Hastings  [battle] Europe
+    1325  Mexico City  [city] Americas
+    1526  Mughal Empire  [state] South Asia
+    1648  Peace of Westphalia  [peacetreaty,treaty] Europe
+    1815  Battle of Waterloo  [battle] Europe
     1917  Russian Revolution  [revolution] Central & North Asia
-    1939  Molotov–Ribbentrop Pact  [treaty] Europe
-    1945  Battle of Berlin  [battle] Europe
-    1963  assassination of John F. Kennedy  [assassination] Americas
-    1992  European Charter for Regional or Minority Languages  [treaty] Europe
-    2014  Russo-Ukrainian war  [war] Europe
+    1939  World War II  [war] Europe
+    1949  East Germany  [state] Europe
+    1989  1989 Tiananmen Square protests and massacre  [massacre] East Asia
+    2011  2011 Tōhoku earthquake and tsunami  [earthquake] East Asia
+    2026  2026 Nepal–Tibet floods  [flood] South Asia
 
 Region share of the 500 highest-ranked events
-  Middle East               74   14.8%  ███████████
-  East Asia                 42    8.4%  ██████
-  Europe                   204   40.8%  ██████████████████████████████
-  Africa                    49    9.8%  ███████
-  Southeast Asia            21    4.2%  ███
-  Central & North Asia      16    3.2%  ██
-  Americas                  58   11.6%  █████████
+  Middle East               70   14.0%  ██████████
+  East Asia                 46    9.2%  ███████
+  Europe                   202   40.4%  ██████████████████████████████
+  Africa                    48    9.6%  ███████
+  Americas                  67   13.4%  ██████████
+  Central & North Asia      15    3.0%  ██
+  South Asia                26    5.2%  ████
+  Southeast Asia            18    3.6%  ███
   Oceania                    8    1.6%  █
-  South Asia                27    5.4%  ████
-  Other                      1    0.2%  
