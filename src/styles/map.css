@@ -4,13 +4,33 @@
   position: relative;
   min-height: 0;
   padding: 0.5rem 1.5rem;
+
+  /* Zoom. JS sets --map-zoom (1 = whole world). The map scales by it; these
+     factors undo some or all of that so marks stay readable:
+     --stroke-zoom keeps lines at their screen width, --bubble-zoom and
+     --label-zoom let bubbles and names grow by zoom^grow (see tokens). */
+  --map-zoom: 1;
+  --stroke-zoom: calc(1 / var(--map-zoom));
+  --bubble-zoom: pow(var(--map-zoom), calc(var(--bubble-zoom-grow) - 1));
+  --label-zoom: pow(var(--map-zoom), calc(var(--label-zoom-grow) - 1));
 }
 
 .map__stack {
   display: grid;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+  touch-action: none; /* pinch and pan are ours */
+  border-radius: var(--radius-s);
 }
+
+.map__stack:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.map--zoomed .map__stack { cursor: grab; }
+.map--dragging :is(.map__stack, .bubble, .territory) { cursor: grabbing; }
 
 .map__layer {
   grid-area: 1 / 1;
@@ -26,8 +46,8 @@
 .map--loading .map__bubbles { opacity: 0; }
 
 .map__sphere { fill: var(--color-ocean); }
-.map__graticule { fill: none; stroke: var(--color-graticule); stroke-width: 0.5; }
-.map__land { fill: var(--color-land); stroke: var(--color-land-edge); stroke-width: 0.5; }
+.map__graticule { fill: none; stroke: var(--color-graticule); stroke-width: calc(0.5px * var(--stroke-zoom)); }
+.map__land { fill: var(--color-land); stroke: var(--color-land-edge); stroke-width: calc(0.5px * var(--stroke-zoom)); }
 
 /* ── Views: .map--view-events | --view-both | --view-territories ── */
 .map--view-events :is(.map__territories, .map__territory-labels) { display: none; }
@@ -50,7 +70,7 @@
 .bubble__dot {
   transform-box: fill-box;
   transform-origin: center;
-  transform: scale(var(--bubble-scale));
+  transform: scale(calc(var(--bubble-scale) * var(--bubble-zoom)));
   fill: var(--kind-color);
   fill-opacity: 0.78;
   stroke: var(--color-surface);
@@ -111,7 +131,7 @@
   fill-opacity: var(--territory-fill-opacity);
   stroke: var(--territory-color);
   stroke-opacity: var(--territory-edge-opacity);
-  stroke-width: 0.6;
+  stroke-width: calc(0.6px * var(--stroke-zoom));
   stroke-linejoin: round;
   transition: opacity var(--territory-fade-in) var(--ease-out), fill-opacity 150ms;
   cursor: pointer;
@@ -126,7 +146,7 @@
   fill-opacity: calc(var(--territory-fill-opacity) + 0.3);
   stroke: var(--color-text);
   stroke-opacity: 1;
-  stroke-width: 1.2;
+  stroke-width: calc(1.2px * var(--stroke-zoom));
 }
 
 /* …but not while time is moving: hundreds of simultaneous fades would
@@ -135,7 +155,7 @@
 
 .map__territory-label {
   font-family: var(--font-serif);
-  font-size: 7px;
+  font-size: calc(7px * var(--label-zoom));
   font-style: italic;
   letter-spacing: 0.04em;
   text-anchor: middle;
@@ -144,9 +164,55 @@
   fill-opacity: 0.7;
   paint-order: stroke;
   stroke: var(--color-ocean);
-  stroke-width: 2.5px;
+  stroke-width: calc(2.5px * var(--label-zoom));
   stroke-opacity: 0.6;
   pointer-events: none;
+}
+
+/* ── Zoom block: in / out / whole world, top right ── */
+.zoom {
+  position: absolute;
+  top: 1rem;
+  right: 2.25rem;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+}
+
+.zoom__button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.zoom__button + .zoom__button { border-top: 1px solid var(--color-line); }
+
+.zoom__button:hover:not(:disabled) { background: var(--color-accent-soft); }
+.zoom__button:disabled { color: var(--color-text-muted); opacity: 0.45; cursor: default; }
+
+.zoom__button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.zoom__icon {
+  width: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Legend (left) and credits (right) share one row that wraps when narrow. */

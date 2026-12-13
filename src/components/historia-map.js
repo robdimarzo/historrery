@@ -63,7 +63,7 @@ class HistoriaMap extends HTMLElement {
     this.innerHTML = `
       <!-- Two stacked SVGs: bubbles change every frame, territories only when
            borders change. Separate layers keep the bubbles from repainting the map. -->
-      <div class="map__stack">
+      <div class="map__stack" tabindex="0" role="group" aria-label="World map. Plus and minus zoom, arrow keys pan, 0 resets.">
         <svg class="map__layer map__layer--base" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map of historical territories and events">
           <path class="map__sphere" d="${path({ type: 'Sphere' })}"></path>
           <path class="map__graticule" d="${path(geoGraticule10())}"></path>
@@ -78,6 +78,17 @@ class HistoriaMap extends HTMLElement {
       <div class="readout" aria-live="polite">
         <div class="readout__year"></div>
         <div class="readout__meta"></div>
+      </div>
+      <div class="zoom" role="group" aria-label="Map zoom">
+        <button class="zoom__button" type="button" value="in" aria-label="Zoom in">
+          <svg class="zoom__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+        </button>
+        <button class="zoom__button" type="button" value="out" aria-label="Zoom out">
+          <svg class="zoom__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>
+        </button>
+        <button class="zoom__button" type="button" value="reset" aria-label="Show the whole world">
+          <svg class="zoom__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+        </button>
       </div>
       <div class="map__footer">
       <div class="legend">
@@ -104,6 +115,9 @@ class HistoriaMap extends HTMLElement {
       year: this.querySelector('.readout__year'),
       meta: this.querySelector('.readout__meta'),
       tooltip: this.querySelector('.tooltip'),
+      stack: this.querySelector('.map__stack'),
+      layers: [...this.querySelectorAll('.map__layer')],
+      zoomButtons: [...this.querySelectorAll('.zoom__button')],
     };
 
     this.#els.bubbles.addEventListener('pointerover', this.#onOver);
@@ -113,6 +127,7 @@ class HistoriaMap extends HTMLElement {
     this.#els.territories.addEventListener('pointerout', this.#onOut);
     this.#els.territories.addEventListener('click', this.#onTerritoryClick);
     this.querySelector('.view-switch').addEventListener('change', (ev) => this.#setView(ev.target.value));
+    this.#bindZoom();
     this.#setView(readSavedView());
     store.addEventListener('change', this.#schedule);
     this.#schedule();
@@ -120,6 +135,7 @@ class HistoriaMap extends HTMLElement {
 
   disconnectedCallback() {
     store.removeEventListener('change', this.#schedule);
+    document.removeEventListener('keydown', this.#onZoomKey);
   }
 
   #schedule = () => {
@@ -128,6 +144,8 @@ class HistoriaMap extends HTMLElement {
 
   #render() {
     const { t, selectedId, hoveredId } = store.state;
+    if (this.#cameraDirty) this.#applyCamera();
+    const zoomed = this.#camera.k > 1.001;
     const half = cssNumber(this, '--history-window', 0.014);
     const visible = eventsInWindow(this.#events, t, half, {
       max: cssNumber(this, '--history-max-bubbles', 90),
@@ -135,6 +153,9 @@ class HistoriaMap extends HTMLElement {
       regionReserve: cssNumber(this, '--history-region-reserve', 3),
       regionCap: cssNumber(this, '--history-region-cap', 0.33),
       spanFade: cssNumber(this, '--history-span-fade', 2.5),
+      // Zoomed in: only what's in view (plus a margin, so bubbles at the edge
+      // don't pop) competes for the slots.
+      bounds: zoomed ? this.#viewBounds(cssNumber(this, '--map-zoom-margin', 0.04)) : null,
     });
     const year = tToYear(t);
     this.#markMoving(t);
@@ -171,7 +192,7 @@ class HistoriaMap extends HTMLElement {
 
     const span = roundSpan(windowYears(t, half));
     const parts = [];
-    if (showEvents) parts.push(`±${span.toLocaleString('en-US')} years`, `${visible.length} events`);
+    if (showEvents) parts.push(`±${span.toLocaleString('en-US')} years`, `${visible.length} events${zoomed ? ' in view' : ''}`);
     if (showTerritories && this.#territories) parts.push(`${this.#shapes.size} territories`);
     this.#els.year.textContent = formatYear(tToYear(t));
     this.#els.meta.textContent = parts.join(' · ');
@@ -293,6 +314,222 @@ class HistoriaMap extends HTMLElement {
       this.#shapes.delete(p);
     }
   }
+
+  // ── Zoom & pan ──────────────────────────────────────────────────────
+  // The camera is the visible box in map units: top-left (x, y) and zoom k
+  // (1 = whole world). It is applied as the viewBox of both stacked SVGs, and
+  // as --map-zoom on the host so CSS can keep bubbles, strokes and labels at a
+  // steady size on screen (see map.css). Changes are applied in #render, so
+  // the viewBox and the bubble selection always land in the same frame.
+  #camera = { x: 0, y: 0, k: 1 };
+  #cameraDirty = false;
+  #tween = 0;
+  #pointers = new Map(); // pointerId → { x, y } (client px)
+  #drag = null; // { x, y, camera, moved } at the start of a drag
+  #pinch = null; // { dist, k } at the start of a two-finger pinch
+  #suppressClick = false;
+
+  #bindZoom() {
+    const stack = this.#els.stack;
+    stack.addEventListener('wheel', this.#onWheel, { passive: false });
+    stack.addEventListener('pointerdown', this.#onPointerDown);
+    stack.addEventListener('pointermove', this.#onPointerMove);
+    stack.addEventListener('pointerup', this.#onPointerUp);
+    stack.addEventListener('pointercancel', this.#onPointerUp);
+    stack.addEventListener('dblclick', this.#onDoubleClick);
+    stack.addEventListener('keydown', this.#onPanKey);
+    // A drag that ends over a bubble or territory must not select it.
+    stack.addEventListener('click', (ev) => {
+      if (!this.#suppressClick) return;
+      this.#suppressClick = false;
+      ev.stopPropagation();
+    }, { capture: true });
+    this.querySelector('.zoom').addEventListener('click', (ev) => {
+      const button = ev.target.closest('.zoom__button');
+      if (button) this.#zoomCommand(button.value);
+    });
+    document.addEventListener('keydown', this.#onZoomKey);
+    this.#cameraDirty = true;
+  }
+
+  #clampCamera({ x, y, k }) {
+    k = Math.min(cssNumber(this, '--map-zoom-max', 8), Math.max(1, k));
+    const w = W / k, h = H / k;
+    return { k, x: Math.min(W - w, Math.max(0, x)), y: Math.min(H - h, Math.max(0, y)) };
+  }
+
+  #setCamera(next) {
+    this.#camera = this.#clampCamera(next);
+    this.#cameraDirty = true;
+    this.#schedule();
+  }
+
+  #applyCamera() {
+    this.#cameraDirty = false;
+    const { x, y, k } = this.#camera;
+    const box = `${x.toFixed(2)} ${y.toFixed(2)} ${(W / k).toFixed(2)} ${(H / k).toFixed(2)}`;
+    for (const svg of this.#els.layers) svg.setAttribute('viewBox', box);
+    this.style.setProperty('--map-zoom', k.toFixed(4));
+    const zoomed = k > 1.001;
+    this.classList.toggle('map--zoomed', zoomed);
+    const max = cssNumber(this, '--map-zoom-max', 8);
+    for (const b of this.#els.zoomButtons) {
+      b.disabled = b.value === 'in' ? k >= max - 0.001 : !zoomed;
+    }
+  }
+
+  /** The visible box in map units, grown by `margin` × its size on each side. */
+  #viewBounds(margin = 0) {
+    const { x, y, k } = this.#camera;
+    const w = W / k, h = H / k;
+    return { x0: x - w * margin, y0: y - h * margin, x1: x + w * (1 + margin), y1: y + h * (1 + margin) };
+  }
+
+  // Map units per screen pixel and the letterbox offset, from the layout box
+  // and the camera (not getScreenCTM, which lags until the frame applies it).
+  #screenFit() {
+    const rect = this.#els.layers[0].getBoundingClientRect();
+    const { k } = this.#camera;
+    const scale = Math.min(rect.width / (W / k), rect.height / (H / k)); // px per map unit
+    return {
+      scale,
+      left: rect.left + (rect.width - (W / k) * scale) / 2,
+      top: rect.top + (rect.height - (H / k) * scale) / 2,
+    };
+  }
+
+  #toMap(clientX, clientY) {
+    const { scale, left, top } = this.#screenFit();
+    return [this.#camera.x + (clientX - left) / scale, this.#camera.y + (clientY - top) / scale];
+  }
+
+  /** Zoom to k, keeping the map point [mx, my] under the same screen spot. */
+  #zoomAt([mx, my], k, camera = this.#camera) {
+    const target = this.#clampCamera({ ...camera, k });
+    const f = camera.k / target.k;
+    return this.#clampCamera({ k: target.k, x: mx - (mx - camera.x) * f, y: my - (my - camera.y) * f });
+  }
+
+  #stopTween() {
+    cancelAnimationFrame(this.#tween);
+    this.#tween = 0;
+  }
+
+  /** Ease to a camera over --map-zoom-duration (0 under reduced motion). */
+  #animateTo(target) {
+    this.#stopTween();
+    target = this.#clampCamera(target);
+    const from = this.#camera;
+    const ms = cssNumber(this, '--map-zoom-duration', 300);
+    if (ms <= 0) return this.#setCamera(target);
+    const centre = (c) => [c.x + W / c.k / 2, c.y + H / c.k / 2];
+    const [ax, ay] = centre(from), [bx, by] = centre(target);
+    const la = Math.log(from.k), lb = Math.log(target.k);
+    const start = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / ms);
+      const e = 1 - (1 - p) ** 3;
+      const k = Math.exp(la + (lb - la) * e);
+      const cx = ax + (bx - ax) * e, cy = ay + (by - ay) * e;
+      this.#setCamera({ k, x: cx - W / k / 2, y: cy - H / k / 2 });
+      this.#tween = p < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.#tween = requestAnimationFrame(step);
+  }
+
+  #zoomCommand(command) {
+    const step = cssNumber(this, '--map-zoom-step', 2);
+    const { x, y, k } = this.#camera;
+    const centre = [x + W / k / 2, y + H / k / 2];
+    if (command === 'in') this.#animateTo(this.#zoomAt(centre, k * step));
+    else if (command === 'out') this.#animateTo(this.#zoomAt(centre, k / step));
+    else if (command === 'reset') this.#animateTo({ x: 0, y: 0, k: 1 });
+  }
+
+  #onWheel = (ev) => {
+    ev.preventDefault();
+    this.#stopTween();
+    this.#hideTooltip();
+    // Trackpad pinches arrive as wheel events with ctrlKey and small deltas.
+    const speed = cssNumber(this, '--map-wheel-speed', 0.002) * (ev.ctrlKey ? 5 : 1);
+    const dy = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1);
+    this.#setCamera(this.#zoomAt(this.#toMap(ev.clientX, ev.clientY), this.#camera.k * Math.exp(-dy * speed)));
+  };
+
+  #onDoubleClick = (ev) => {
+    const step = cssNumber(this, '--map-zoom-step', 2);
+    this.#animateTo(this.#zoomAt(this.#toMap(ev.clientX, ev.clientY), this.#camera.k * step));
+  };
+
+  #onPointerDown = (ev) => {
+    if (ev.button !== 0) return;
+    this.#stopTween();
+    this.#pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (this.#pointers.size === 1) {
+      this.#drag = { x: ev.clientX, y: ev.clientY, camera: this.#camera, moved: false };
+    } else if (this.#pointers.size === 2) {
+      const [a, b] = this.#pointers.values();
+      this.#pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), camera: this.#camera };
+      this.#drag = null;
+    }
+  };
+
+  #onPointerMove = (ev) => {
+    if (!this.#pointers.has(ev.pointerId)) return;
+    this.#pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+
+    if (this.#pinch && this.#pointers.size === 2) {
+      const [a, b] = this.#pointers.values();
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (!this.#pinch.dist) return;
+      const mid = this.#toMap((a.x + b.x) / 2, (a.y + b.y) / 2);
+      this.#setCamera(this.#zoomAt(mid, this.#pinch.camera.k * (dist / this.#pinch.dist)));
+      this.#pinch = { dist, camera: this.#camera };
+      return;
+    }
+
+    const drag = this.#drag;
+    if (!drag) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) < cssNumber(this, '--map-drag-threshold', 4)) return;
+      drag.moved = true;
+      this.#els.stack.setPointerCapture(ev.pointerId);
+      this.classList.add('map--dragging');
+      this.#hideTooltip();
+    }
+    const { scale } = this.#screenFit();
+    this.#setCamera({ ...drag.camera, x: drag.camera.x - dx / scale, y: drag.camera.y - dy / scale });
+  };
+
+  #onPointerUp = (ev) => {
+    if (!this.#pointers.delete(ev.pointerId)) return;
+    if (this.#drag?.moved) this.#suppressClick = true;
+    if (this.#pointers.size < 2) this.#pinch = null;
+    this.#drag = null;
+    this.classList.remove('map--dragging');
+  };
+
+  // Arrow keys pan while the map has focus (a quarter of the view per press).
+  #onPanKey = (ev) => {
+    const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const m = moves[ev.key];
+    if (!m || this.#camera.k <= 1.001) return;
+    ev.preventDefault();
+    const { x, y, k } = this.#camera;
+    this.#animateTo({ k, x: x + m[0] * W / k / 4, y: y + m[1] * H / k / 4 });
+  };
+
+  // + / - / 0 anywhere on the page (not while typing, not with modifier keys,
+  // so the browser's own Cmd/Ctrl zoom keeps working).
+  #onZoomKey = (ev) => {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.target.closest?.('input, select, textarea, [contenteditable]')) return;
+    const command = { '+': 'in', '=': 'in', '-': 'out', _: 'out', 0: 'reset' }[ev.key];
+    if (!command) return;
+    ev.preventDefault();
+    this.#zoomCommand(command);
+  };
 
   #byId(id) {
     return this.#events.find((e) => e.id === id);

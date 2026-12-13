@@ -10,6 +10,14 @@
   --history-region-reserve: 3;   /* slots each region gets before the rest go to the top scores */
   --history-region-cap: 0.33;    /* most of the slots any one region may take (1 = no cap) */
 
+  /* ── Map zoom (read by JS) ──────────────────────────────────────── */
+  --map-zoom-max: 8;             /* deepest zoom, × the whole-world view */
+  --map-zoom-step: 2;            /* zoom factor per button press, key press or double-click */
+  --map-zoom-duration: 300;      /* ms for button/key zooms (0 = jump) */
+  --map-wheel-speed: 0.002;      /* zoom per wheel pixel (pinches are 5× this) */
+  --map-drag-threshold: 4;       /* px a press must move before it becomes a pan, not a click */
+  --map-zoom-margin: 0.04;       /* zoomed in: events this far outside the view (× view size) still compete, so edges don't pop */
+
   /* ── Type ───────────────────────────────────────────────────────── */
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -60,6 +68,8 @@
   --bubble-edge-scale: 0.45;     /* extra shrink at the edge of the time window */
   --span-size-boost: 0.35;       /* long events: up to +35% size for the longest-lived (1,000+ yrs) */
   --span-swell: 0.35;            /* long events: shrink by up to 35% at their rise and fall, full size mid-life */
+  --bubble-zoom-grow: 0.35;      /* zoomed in: 0 = bubbles keep their screen size, 1 = they grow with the map */
+  --label-zoom-grow: 0.35;       /* same for territory names */
 
   /* ── Shape & motion ─────────────────────────────────────────────── */
   --radius-s: 6px;
@@ -102,4 +112,8 @@
     --territory-edge-opacity: 0.85;
     --shadow-float: 0 1px 2px oklch(0% 0 0 / 0.3), 0 8px 24px oklch(0% 0 0 / 0.35);
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --map-zoom-duration: 0; }
 }

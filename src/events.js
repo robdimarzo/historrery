@@ -65,18 +65,26 @@ function strengthAt(e, t, half, spanFade = 1) {
  *     than `regionCap` of all slots (Wikipedia's European density would
  *     otherwise fill half the map)
  *  5. slots still empty (a quiet era elsewhere) are filled ignoring the cap
+ *
+ * `bounds` ({ x0, y0, x1, y1 } in projected map units, needs e.x/e.y) limits
+ * the contest to events inside that box: a zoomed-in map gives all its slots
+ * to what is in view. The region rules still apply, and fade out naturally
+ * when only one or two regions are visible (step 5 fills the rest).
  */
-export function eventsInWindow(events, t, half, { max = 90, spanShare = 0.35, regionReserve = 0, regionCap = 1, spanFade = 1 } = {}) {
+export function eventsInWindow(events, t, half, { max = 90, spanShare = 0.35, regionReserve = 0, regionCap = 1, spanFade = 1, bounds = null } = {}) {
+  const inView = bounds
+    ? (e) => e.x >= bounds.x0 && e.x <= bounds.x1 && e.y >= bounds.y0 && e.y <= bounds.y1
+    : () => true;
   const candidates = [];
   for (let i = lowerBound(events, t - half), end = lowerBound(events, t + half); i < end; i++) {
     const e = events[i];
-    if (e.isSpan) continue; // handled below
+    if (e.isSpan || !inView(e)) continue; // spans handled below
     const strength = strengthAt(e, t, half);
     if (strength > 0) candidates.push({ event: e, strength });
   }
   const reach = half * spanFade;
   for (const e of spanIndex.get(events) ?? []) {
-    if (e.t > t + reach || e.tEnd < t - reach) continue;
+    if (e.t > t + reach || e.tEnd < t - reach || !inView(e)) continue;
     const strength = strengthAt(e, t, half, spanFade);
     if (strength > 0) candidates.push({ event: e, strength });
   }
