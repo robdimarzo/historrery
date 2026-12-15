@@ -59,7 +59,7 @@
 }
 
 .map__sphere {
-	fill: var(--color-ocean);
+	fill: transparent;
 }
 .map__graticule {
 	fill: none;
