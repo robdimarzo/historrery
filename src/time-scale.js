@@ -19,10 +19,13 @@ const U_NOW = u(NOW);
 export const yearToT = (year) => (U_MIN - u(year)) / (U_MIN - U_NOW);
 export const tToYear = (t) => NOW + SOFTNESS - Math.exp(U_MIN - t * (U_MIN - U_NOW));
 
-/** Human label for an astronomical year: -2999 → "3,000 BCE", 476 → "476 CE", 1914 → "1914". */
+/** Years only get a thousands comma from five digits up (Chicago style): 3000, 10,000. */
+const groupYear = (n) => (n >= 10000 ? n.toLocaleString('en-US') : String(n));
+
+/** Human label for an astronomical year: -9999 → "10,000 BCE", -2999 → "3000 BCE", 476 → "476 CE", 1914 → "1914". */
 export function formatYear(year) {
   const y = Math.round(year);
-  if (y <= 0) return `${(1 - y).toLocaleString('en-US')} BCE`;
+  if (y <= 0) return `${groupYear(1 - y)} BCE`;
   return y < 1000 ? `${y} CE` : String(y);
 }
 
@@ -56,7 +59,7 @@ export function makeTicks(widthPx, minGapPx = 72) {
       if (astro < MIN_YEAR) continue;
       const x = yearToT(astro) * widthPx;
       if (accepted.every((a) => Math.abs(a.x - x) >= minGapPx)) {
-        accepted.push({ x, t: x / widthPx, step, label: label < 0 ? `${(-label).toLocaleString('en-US')} BCE` : String(label) });
+        accepted.push({ x, t: x / widthPx, step, label: label < 0 ? `${groupYear(-label)} BCE` : String(label) });
       }
     }
   }

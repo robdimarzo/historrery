@@ -113,7 +113,7 @@ export function eventsInWindow(events, t, half, { max = 90, spanShare = 0.35, re
   return [...chosen];
 }
 
-/** "1299 – 1922" for spans, "c. 3,000 BCE" for fuzzy points, "1453" otherwise. */
+/** "1299 – 1922" for spans, "c. 3000 BCE" for fuzzy points, "1453" otherwise. */
 // What a place's single date means (set by build-events.mjs from Wikidata inception).
 const DATE_ROLE = { founded: 'Founded', built: 'Built', protected: 'Protected', created: 'Created' };
 

@@ -11,7 +11,7 @@
   --history-region-cap: 0.33;    /* most of the slots any one region may take (1 = no cap) */
 
   /* ── Map zoom (read by JS) ──────────────────────────────────────── */
-  --map-zoom-max: 8;             /* deepest zoom, × the whole-world view */
+  --map-zoom-max: 128;           /* deepest zoom, × the whole-world view */
   --map-zoom-step: 2;            /* zoom factor per button press, key press or double-click */
   --map-zoom-duration: 300;      /* ms for button/key zooms (0 = jump) */
   --map-wheel-speed: 0.002;      /* zoom per wheel pixel (pinches are 5× this) */
@@ -21,8 +21,10 @@
   --map-territory-detail-zoom: 2; /* load the finer territory shapes from this zoom (~1.2 MB gzip) */
 
   /* ── Type ───────────────────────────────────────────────────────── */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  /* Fonts are self-hosted in public/fonts (declared in fonts.css). Compare candidates on /design.html. */
+  --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;        /* fallback for the display face */
+  --font-display: "Newsreader", var(--font-serif);                                       /* wordmark, titles, year, map labels */
+  --font-sans: "Libre Franklin", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; /* UI and body */
   --text-xs: 0.6875rem;
   --text-s: 0.8125rem;
   --text-m: 0.9375rem;

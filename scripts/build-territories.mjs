@@ -39,7 +39,7 @@ const USER_AGENT = 'historrery-data-spike/0.1 (personal research prototype)';
 // Measured 2026-12-13 (docs/territories.md): drawing cost is flat down to 0.04°;
 // gzip size is the limit. Past 0.15° the gain is invisible (Cliopatria's own detail).
 const COARSE = { tolerance: 0.3, minRing: 0.15, digits: 0 }; // ~410 KB gzip, startup
-const DETAIL = { tolerance: 0.15, minRing: 0.05, digits: 1 }; // ~1.5 MB gzip, on zoom
+const DETAIL = { tolerance: 0.05, minRing: 0.05, digits: 2 }; // ~4.6 MB gzip, on zoom
 const LABEL_MIN_KM2 = 400_000;  // only big territories get a label position
 const PALETTE_SIZE = 8;         // must match --territory-0 … --territory-7 in tokens.css
 

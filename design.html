@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>hist·orrery · design spec</title>
+	</head>
+	<body class="spec">
+		<nav class="spec__nav" aria-label="Sections">
+			<a class="spec__home" href="/">hist<span class="wordmark__seam">·</span>orrery</a>
+			<p class="spec__nav-kicker">Design spec</p>
+			<ol class="spec__toc">
+				<li><a href="#fonts">Fonts</a></li>
+				<li><a href="#years">Years</a></li>
+				<li><a href="#sans">Sans</a></li>
+				<li><a href="#roles">Type roles</a></li>
+				<li><a href="#scale">Type scale</a></li>
+				<li><a href="#color">Color</a></li>
+				<li><a href="#components">Components</a></li>
+				<li><a href="#tokens">All tokens</a></li>
+			</ol>
+		</nav>
+
+		<main class="spec__main">
+			<header class="spec__intro">
+				<h1 class="spec__title">Design spec</h1>
+				<p class="spec__lede">
+					Everything here is drawn with the app's own stylesheets and tokens. The token tables are read from
+					<code>src/styles/tokens.css</code>, so new tokens show up on their own. Colors follow the system light or
+					dark setting.
+				</p>
+			</header>
+
+			<section class="spec__section" id="fonts">
+				<h2 class="spec__heading">Fonts</h2>
+				<p class="spec__note">
+					Try other fonts for each role. This only changes this page; the app uses whatever <code>tokens.css</code> says.
+					Your picks are remembered in this browser.
+				</p>
+				<form class="font-picker">
+					<label class="font-picker__field">
+						<span class="font-picker__label">Display <code>--font-display</code></span>
+						<select class="font-picker__select" name="--font-display"></select>
+					</label>
+					<label class="font-picker__field">
+						<span class="font-picker__label">Sans <code>--font-sans</code></span>
+						<select class="font-picker__select" name="--font-sans"></select>
+					</label>
+					<button class="font-picker__reset" type="reset">Back to tokens.css</button>
+				</form>
+			</section>
+
+			<section class="spec__section" id="years">
+				<h2 class="spec__heading">Years</h2>
+				<p class="spec__note">
+					Display candidates on the year readout, a shelf title (at the weight the app uses) and small text, the
+					size of map labels when zoomed in. Fonts with optical sizes adjust their shapes to each size on their own.
+				</p>
+				<div class="years"></div>
+			</section>
+
+			<section class="spec__section" id="sans">
+				<h2 class="spec__heading">Sans</h2>
+				<p class="spec__note">
+					Body and UI candidates under the current display face: shelf text, facts with numbers, the legend and
+					timeline ticks, at the sizes the app uses.
+				</p>
+				<div class="sans-grid"></div>
+			</section>
+
+			<section class="spec__section" id="roles">
+				<h2 class="spec__heading">Type roles</h2>
+				<div class="roles"></div>
+			</section>
+
+			<section class="spec__section" id="scale">
+				<h2 class="spec__heading">Type scale</h2>
+				<div class="scale"></div>
+			</section>
+
+			<section class="spec__section" id="color">
+				<h2 class="spec__heading">Color</h2>
+				<div class="palette"></div>
+			</section>
+
+			<section class="spec__section" id="components">
+				<h2 class="spec__heading">Components</h2>
+				<div class="specimens"></div>
+			</section>
+
+			<section class="spec__section" id="tokens">
+				<h2 class="spec__heading">All tokens</h2>
+				<p class="spec__note">
+					Every custom property in <code>tokens.css</code>, grouped by its section comment. Values are the live,
+					computed ones.
+				</p>
+				<div class="token-groups"></div>
+			</section>
+		</main>
+
+		<script type="module" src="/src/design.js"></script>
+	</body>
+</html>
