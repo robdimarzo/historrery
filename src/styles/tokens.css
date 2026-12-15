@@ -17,6 +17,8 @@
   --map-wheel-speed: 0.002;      /* zoom per wheel pixel (pinches are 5× this) */
   --map-drag-threshold: 4;       /* px a press must move before it becomes a pan, not a click */
   --map-zoom-margin: 0.04;       /* zoomed in: events this far outside the view (× view size) still compete, so edges don't pop */
+  --map-land-50m-zoom: 2;        /* load the 1:50m coastline from this zoom (~170 KB gzip) */
+  --map-territory-detail-zoom: 2; /* load the finer territory shapes from this zoom (~1.2 MB gzip) */
 
   /* ── Type ───────────────────────────────────────────────────────── */
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

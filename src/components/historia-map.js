@@ -11,9 +11,18 @@ import { store } from '../store.js';
 import { cssNumber, dateLabel, eventsInWindow, KINDS } from '../events.js';
 import { formatYear, tToYear, windowYears, roundSpan } from '../time-scale.js';
 import { makeProjection, MAP_WIDTH as W, MAP_HEIGHT as H } from '../projection.js';
-import { fromCliopatriaYear, isOngoing } from '../territories.js';
+import { fromCliopatriaYear, isOngoing, loadTerritoryDetail } from '../territories.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
+
+// Coastline detail by zoom: the 110m land ships with the app; finer Natural
+// Earth land (same world-atlas package) loads only once someone zooms past
+// the token's level. The territory clip follows whichever is showing.
+// (1:10m was tried: ~830 KB gzip and a 5 MB path that halved the frame rate
+// even when zoomed in. 50m costs nothing measurable.)
+const LAND_LEVELS = [
+  { id: '50m', token: '--map-land-50m-zoom', fallback: 2, load: () => import('world-atlas/land-50m.json') },
+];
 
 // Which layers the map shows. Set as a .map--view-<id> modifier on the host; map.css
 // hides the other layer, and the hidden layer skips its DOM work.
@@ -53,6 +62,53 @@ class HistoriaMap extends HTMLElement {
   set territories(data) {
     this.#territories = data;
     this.#territoryYear = null;
+    this.classList.remove('map--territories-loading');
+    this.#updateTerritoryDetail(this.#camera.k); // in case we're already zoomed in
+    this.#schedule();
+  }
+
+  /** Whether the current view draws territories (main.js loads them first if so). */
+  get showsTerritories() {
+    return this.#view !== 'events';
+  }
+
+  // Territories load after events (main.js). Until they arrive, a view that
+  // shows them carries .map--territories-loading and the readout says so.
+  #territoriesFailed = false;
+
+  territoriesFailed() {
+    this.#territoriesFailed = true;
+    this.classList.remove('map--territories-loading');
+    this.#schedule();
+  }
+
+  // Finer territory shapes, fetched the first time someone zooms past
+  // --map-territory-detail-zoom. Once here they're used at every zoom (drawing
+  // them costs no more than the coarse ones; only the download is heavier).
+  #detailState = 'none'; // 'none' | 'loading' | 'ready' | 'failed'
+
+  #updateTerritoryDetail(k) {
+    if (this.#detailState !== 'none' || !this.#territories) return;
+    if (k < cssNumber(this, '--map-territory-detail-zoom', 2)) return;
+    this.#detailState = 'loading';
+    loadTerritoryDetail().then(({ paths, rows }) => {
+      // Rows line up with territories.json's, so each row just gets its finer shape.
+      this.#territories.rows.forEach((row, i) => {
+        if (rows[i] >= 0) row.fine = paths[rows[i]];
+      });
+      this.#detailState = 'ready';
+      this.#refreshTerritoryShapes();
+    }, (err) => {
+      console.warn(err);
+      this.#detailState = 'failed';
+    });
+  }
+
+  // Re-set every shown territory's path (e.g. once finer shapes arrive).
+  #refreshTerritoryShapes() {
+    for (const shape of this.#shapes.values()) shape.row = null;
+    this.#territoryYear = null;
+    this.#lastTerritoryUpdate = 0;
     this.#schedule();
   }
 
@@ -67,7 +123,11 @@ class HistoriaMap extends HTMLElement {
         <svg class="map__layer map__layer--base" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map of historical territories and events">
           <path class="map__sphere" d="${path({ type: 'Sphere' })}"></path>
           <path class="map__graticule" d="${path(geoGraticule10())}"></path>
-          <path class="map__land" d="${path(feature(land110m, land110m.objects.land))}"></path>
+          <defs>
+            <!-- Territories are clipped to the land below, so their coasts follow the map's. -->
+            <clipPath id="map-land-clip"><use href="#map-land"></use></clipPath>
+          </defs>
+          <path class="map__land" id="map-land" d="${path(feature(land110m, land110m.objects.land))}"></path>
           <g class="map__territories"></g>
           <g class="map__territory-labels" aria-hidden="true"></g>
         </svg>
@@ -116,6 +176,7 @@ class HistoriaMap extends HTMLElement {
       meta: this.querySelector('.readout__meta'),
       tooltip: this.querySelector('.tooltip'),
       stack: this.querySelector('.map__stack'),
+      land: this.querySelector('.map__land'),
       layers: [...this.querySelectorAll('.map__layer')],
       zoomButtons: [...this.querySelectorAll('.zoom__button')],
     };
@@ -194,6 +255,7 @@ class HistoriaMap extends HTMLElement {
     const parts = [];
     if (showEvents) parts.push(`±${span.toLocaleString('en-US')} years`, `${visible.length} events${zoomed ? ' in view' : ''}`);
     if (showTerritories && this.#territories) parts.push(`${this.#shapes.size} territories`);
+    else if (showTerritories) parts.push(this.#territoriesFailed ? 'territories unavailable' : 'loading territories…');
     this.#els.year.textContent = formatYear(tToYear(t));
     this.#els.meta.textContent = parts.join(' · ');
   }
@@ -209,6 +271,10 @@ class HistoriaMap extends HTMLElement {
     this.#territoryYear = null;
     this.#lastTerritoryUpdate = 0;
     if (view === 'territories') this.#hideTooltip();
+    if (view !== 'events' && !this.#territories && !this.#territoriesFailed) {
+      this.classList.add('map--territories-loading');
+      this.dispatchEvent(new CustomEvent('historia-territories-wanted'));
+    }
     this.#schedule();
   }
 
@@ -291,7 +357,7 @@ class HistoriaMap extends HTMLElement {
       }
       if (shape.row === row) continue;
       shape.row = row;
-      shape.el.setAttribute('d', paths[row.d]);
+      shape.el.setAttribute('d', row.fine ?? paths[row.d]);
       if (row.c) {
         if (!shape.label) {
           shape.label = document.createElementNS(SVG, 'text');
@@ -376,6 +442,36 @@ class HistoriaMap extends HTMLElement {
     for (const b of this.#els.zoomButtons) {
       b.disabled = b.value === 'in' ? k >= max - 0.001 : !zoomed;
     }
+    this.#updateLand(k);
+    this.#updateTerritoryDetail(k);
+  }
+
+  // Show the land level the zoom calls for, both ways: the fine coasts are
+  // far too heavy to repaint for the whole world, so zooming out goes back
+  // to 110m. Built paths are cached; each level loads at most once.
+  #landShown = -1; // index into LAND_LEVELS, -1 = 110m
+  #landPaths = new Map(); // level index → path d (-1 = the 110m d)
+  #landLoading = new Set();
+
+  #updateLand(k) {
+    if (!this.#landPaths.has(-1)) this.#landPaths.set(-1, this.#els.land.getAttribute('d'));
+    let want = -1;
+    LAND_LEVELS.forEach((l, i) => { if (k >= cssNumber(this, l.token, l.fallback)) want = i; });
+    if (want === this.#landShown) return;
+    // While a finer level loads, show the best one we already have.
+    let have = want;
+    while (!this.#landPaths.has(have)) have--;
+    if (have !== this.#landShown) {
+      this.#landShown = have;
+      this.#els.land.setAttribute('d', this.#landPaths.get(have));
+    }
+    if (have === want || this.#landLoading.has(want)) return;
+    this.#landLoading.add(want);
+    LAND_LEVELS[want].load().then(({ default: topo }) => {
+      this.#landPaths.set(want, geoPath(this.projection).digits(1)(feature(topo, topo.objects.land)));
+      this.#landLoading.delete(want);
+      this.#updateLand(this.#camera.k); // the zoom may have moved on meanwhile
+    }, () => this.#landLoading.delete(want));
   }
 
   /** The visible box in map units, grown by `margin` × its size on each side. */

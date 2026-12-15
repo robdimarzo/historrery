@@ -26,6 +26,16 @@ export async function loadTerritories(url = '/data/territories.json') {
 }
 
 /**
+ * The finer shapes, for zoomed-in views: { paths, rows } where rows[i] is the
+ * index into paths for row i of territories.json (-1 = keep the coarse one).
+ */
+export async function loadTerritoryDetail(url = '/data/territories-detail.json') {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`territory detail: HTTP ${res.status}`);
+  return res.json();
+}
+
+/**
  * For each polity: the id to select when it's clicked (its event's id if we
  * have one, else "T<index>"), plus event-shaped entries for the ones without.
  */

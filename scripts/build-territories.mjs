@@ -6,27 +6,40 @@
 //
 // Usage: npm run data:territories
 //
-// Output: public/data/territories.json
+// Output: public/data/territories.json (loaded at startup; coarse, sized for the whole-world view)
 //   dataEnd:  last year in the source; rows/polities ending then are "still current"
 //   polities: [{ n: name, w: wikidata id, wp: wikipedia title, f: from, t: to, h: palette slot,
 //                ll: [lon, lat] centroid of its largest extent, s?: summary, i?: image (from Wikidata) }]
 //   paths:    [svg path string, ...]  (deduplicated; many snapshots share a shape)
 //   rows:     [{ p: polity index, f: from, t: to, d: path index, c?: [labelX, labelY] }]
+//
+// and public/data/territories-detail.json (loaded on first zoom-in):
+//   paths:    [svg path string, ...]  finer shapes, deduplicated
+//   rows:     [path index, ...]  one per row of territories.json, same order (-1 = keep the coarse one)
+//
+// Paths use relative coordinates ("m516.3 151.5.6.5-.9.6z"): about half the gzip size of absolute ones.
 // Years are Cliopatria's: negative = BCE, no year 0 (so -1 = 1 BCE).
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { geoArea, geoCentroid, geoPath } from 'd3-geo';
 import { makeProjection } from '../src/projection.js';
 
 const SRC = new URL('../data/cliopatria/cliopatria.geojson', import.meta.url);
 const OUT = new URL('../public/data/territories.json', import.meta.url);
+const OUT_DETAIL = new URL('../public/data/territories-detail.json', import.meta.url);
 // Wikidata descriptions/images, cached so rebuilding doesn't re-query.
 const DETAILS_CACHE = new URL('../data/cache/polity-details.json', import.meta.url);
 const ENDPOINT = 'https://query.wikidata.org/sparql';
 const USER_AGENT = 'historrery-data-spike/0.1 (personal research prototype)';
 
-const TOLERANCE_DEG = 0.3;      // Douglas–Peucker tolerance (~33 km); 1 map px ≈ 0.37°, so this is sub-pixel
-const MIN_RING_DEG2 = 0.15;     // drop islands/slivers smaller than this (~1,800 km² at the equator)
+// Two levels of detail. tolerance: Douglas–Peucker, in degrees (1 map unit ≈ 0.37°);
+// minRing: drop islands/slivers smaller than this (deg²; 0.15 ≈ 1,800 km² at the
+// equator); digits: decimals of the projected map units.
+// Measured 2026-12-13 (docs/territories.md): drawing cost is flat down to 0.04°;
+// gzip size is the limit. Past 0.15° the gain is invisible (Cliopatria's own detail).
+const COARSE = { tolerance: 0.3, minRing: 0.15, digits: 0 }; // ~410 KB gzip, startup
+const DETAIL = { tolerance: 0.15, minRing: 0.05, digits: 1 }; // ~1.5 MB gzip, on zoom
 const LABEL_MIN_KM2 = 400_000;  // only big territories get a label position
 const PALETTE_SIZE = 8;         // must match --territory-0 … --territory-7 in tokens.css
 
@@ -65,11 +78,11 @@ const planarArea = (ring) => {
   return Math.abs(s / 2);
 };
 
-function cleanPolygon(rings) {
+function cleanPolygon(rings, { tolerance, minRing }) {
   const out = [];
   for (const [k, ring] of rings.entries()) {
-    const s = simplify(ring, TOLERANCE_DEG).map(([x, y]) => [+x.toFixed(3), +y.toFixed(3)]);
-    if (s.length < 4 || planarArea(s) < MIN_RING_DEG2) {
+    const s = simplify(ring, tolerance).map(([x, y]) => [+x.toFixed(3), +y.toFixed(3)]);
+    if (s.length < 4 || planarArea(s) < minRing) {
       if (k === 0) return null; // exterior gone → whole polygon gone
       continue;
     }
@@ -81,10 +94,49 @@ function cleanPolygon(rings) {
   return out;
 }
 
-function cleanGeometry(g) {
+function cleanGeometry(g, level) {
   const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
-  const kept = polys.map(cleanPolygon).filter(Boolean);
+  const kept = polys.map((p) => cleanPolygon(p, level)).filter(Boolean);
   return kept.length ? { type: 'MultiPolygon', coordinates: kept } : null;
+}
+
+/**
+ * d3's absolute "M651.3,169.2L652,167Z" → relative "m651.3 169.2.7-2.2z".
+ * Works in integer steps of 10^-digits, so rounding never drifts along a ring;
+ * pairs after an "m" are implicit linetos, so no "l" is needed.
+ */
+function toRelative(d, digits) {
+  const scale = 10 ** digits;
+  const num = (v) => {
+    const s = String(v / scale);
+    return s.replace(/^(-?)0\./, '$1.');
+  };
+  let out = '';
+  let last = ''; // previous number written, to decide if a separator is needed
+  const push = (s) => {
+    const glue = last && !s.startsWith('-') && !(s.startsWith('.') && last.includes('.'));
+    out += (glue ? ' ' : '') + s;
+    last = s;
+  };
+  let px = 0, py = 0, sx = 0, sy = 0;
+  for (const [, c, xs, ys] of d.matchAll(/([MLZ])(?:(-?[\d.]+),(-?[\d.]+))?/g)) {
+    if (c === 'Z') {
+      out += 'z';
+      last = '';
+      px = sx, py = sy;
+      continue;
+    }
+    const x = Math.round(+xs * scale), y = Math.round(+ys * scale);
+    if (c === 'M') {
+      out += 'm';
+      last = '';
+      sx = x, sy = y;
+    }
+    push(num(x - px));
+    push(num(y - py));
+    px = x, py = y;
+  }
+  return out;
 }
 
 const hash = (s) => [...s].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7) >>> 0;
@@ -127,22 +179,36 @@ SELECT ?item ?desc ?image WHERE {
 
 const t0 = Date.now();
 const { features } = JSON.parse(await readFile(SRC, 'utf8'));
-const path = geoPath(makeProjection()).digits(0);
+const projection = makeProjection();
+const path = geoPath(projection).digits(COARSE.digits);
+const detailPath = geoPath(projection).digits(DETAIL.digits);
 
 const polities = [];
 const polityIndex = new Map();
 const paths = [];
 const pathIndex = new Map();
+const detailPaths = [];
+const detailPathIndex = new Map();
 const rows = [];
 let dropped = 0;
+
+const addPath = (list, index, d) => {
+  let i = index.get(d);
+  if (i == null) (i = list.push(d) - 1), index.set(d, i);
+  return i;
+};
 
 // RELATION rows are overlays like "(X nominally subject to Y)"; polities only for now.
 for (const f of features.filter((f) => f.properties.Type === 'POLITY' && f.geometry)) {
   const { Name, FromYear, ToYear, Area, Wikidata, Wikipedia } = f.properties;
-  const geometry = cleanGeometry(f.geometry);
+  const geometry = cleanGeometry(f.geometry, COARSE);
   if (!geometry) { dropped++; continue; }
   const d = path(geometry);
   if (!d) { dropped++; continue; }
+  // The detail level keeps more islands, but rows follow the coarse level, so
+  // both files line up row for row.
+  const detailGeometry = cleanGeometry(f.geometry, DETAIL);
+  const fine = detailGeometry && detailPath(detailGeometry);
 
   let p = polityIndex.get(Name);
   if (p == null) {
@@ -158,10 +224,8 @@ for (const f of features.filter((f) => f.properties.Type === 'POLITY' && f.geome
     polities[p].ll = geoCentroid(geometry).map((v) => +v.toFixed(2));
   }
 
-  let di = pathIndex.get(d);
-  if (di == null) (di = paths.push(d) - 1), pathIndex.set(d, di);
-
-  const row = { p, f: FromYear, t: ToYear, d: di };
+  const row = { p, f: FromYear, t: ToYear, d: addPath(paths, pathIndex, toRelative(d, COARSE.digits)) };
+  row.fine = fine ? addPath(detailPaths, detailPathIndex, toRelative(fine, DETAIL.digits)) : -1;
   if (Area >= LABEL_MIN_KM2) {
     const [x, y] = path.centroid(geometry);
     if (Number.isFinite(x)) row.c = [Math.round(x), Math.round(y)];
@@ -185,9 +249,15 @@ console.log(`\nWith summary: ${polities.filter((p) => p.s).length}/${polities.le
 const dataEnd = Math.max(...rows.map((r) => r.t));
 console.log(`Data ends in ${dataEnd}; ${rows.filter((r) => r.t === dataEnd).length} snapshots continue to the present`);
 
-const json = JSON.stringify({ source: 'Cliopatria (Seshat Global History Databank), CC BY 4.0', dataEnd, polities, paths, rows });
-await writeFile(OUT, json);
+const detailRows = rows.map((r) => r.fine);
+for (const r of rows) delete r.fine;
 
-const pathChars = paths.reduce((s, d) => s + d.length, 0);
-console.log(`Polities: ${polities.length}  rows: ${rows.length}  unique shapes: ${paths.length}  dropped (too small): ${dropped}`);
-console.log(`Output: ${(json.length / 1e6).toFixed(2)} MB (paths ${(pathChars / 1e6).toFixed(2)} MB)  in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+const source = 'Cliopatria (Seshat Global History Databank), CC BY 4.0';
+const json = JSON.stringify({ source, dataEnd, polities, paths, rows });
+await writeFile(OUT, json);
+const detailJson = JSON.stringify({ source, paths: detailPaths, rows: detailRows });
+await writeFile(OUT_DETAIL, detailJson);
+
+const gz = (s) => `${(gzipSync(s).length / 1024).toFixed(0)} KB gzip`;
+console.log(`Polities: ${polities.length}  rows: ${rows.length}  unique shapes: ${paths.length} (detail ${detailPaths.length})  dropped (too small): ${dropped}`);
+console.log(`Output: territories.json ${(json.length / 1e6).toFixed(2)} MB, ${gz(json)}; territories-detail.json ${(detailJson.length / 1e6).toFixed(2)} MB, ${gz(detailJson)}  in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
