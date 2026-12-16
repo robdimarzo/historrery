@@ -136,7 +136,7 @@ class HistoriaMap extends HTMLElement {
         </svg>
       </div>
       <div class="readout" aria-live="polite">
-        <div class="readout__year"></div>
+        <div class="readout__year"><span class="readout__number"></span> <span class="readout__era"></span></div>
         <div class="readout__meta"></div>
       </div>
       <div class="zoom" role="group" aria-label="Map zoom">
@@ -172,7 +172,8 @@ class HistoriaMap extends HTMLElement {
       territories: this.querySelector('.map__territories'),
       labels: this.querySelector('.map__territory-labels'),
       bubbles: this.querySelector('.map__bubbles'),
-      year: this.querySelector('.readout__year'),
+      year: this.querySelector('.readout__number'),
+      era: this.querySelector('.readout__era'),
       meta: this.querySelector('.readout__meta'),
       tooltip: this.querySelector('.tooltip'),
       stack: this.querySelector('.map__stack'),
@@ -256,7 +257,11 @@ class HistoriaMap extends HTMLElement {
     if (showEvents) parts.push(`±${span.toLocaleString('en-US')} years`, `${visible.length} events${zoomed ? ' in view' : ''}`);
     if (showTerritories && this.#territories) parts.push(`${this.#shapes.size} territories`);
     else if (showTerritories) parts.push(this.#territoriesFailed ? 'territories unavailable' : 'loading territories…');
-    this.#els.year.textContent = formatYear(tToYear(t));
+    // "476 CE" → number + era, so the era letters can be set in small caps.
+    const [number, era = ''] = formatYear(tToYear(t)).split(' ');
+    this.#els.year.textContent = number;
+    this.#els.era.textContent = era;
+    this.#els.era.hidden = !era;
     this.#els.meta.textContent = parts.join(' · ');
   }
 

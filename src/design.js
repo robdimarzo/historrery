@@ -112,7 +112,7 @@ function renderRoles() {
     { name: 'Wordmark', token: '--font-display', where: '.wordmark',
       html: `<p class="wordmark">hist<span class="wordmark__seam">·</span>orrery</p>` },
     { name: 'Year readout', token: '--font-display', where: '.readout__year',
-      html: `<div class="readout readout--static"><div class="readout__year">1453</div><div class="readout__meta">±60 years · 87 events · 214 territories</div></div>` },
+      html: `<div class="readout readout--static"><div class="readout__year">476 <span class="readout__era">CE</span></div><div class="readout__meta">±60 years · 87 events · 214 territories</div></div>` },
     { name: 'Shelf title', token: '--font-display', where: '.shelf__title',
       html: `<h3 class="shelf__title">Fall of Constantinople</h3>` },
     { name: 'Map label', token: '--font-display, small caps', where: '.map__territory-label',
