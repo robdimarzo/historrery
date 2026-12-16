@@ -160,11 +160,6 @@ class HistoriaMap extends HTMLElement {
           ${KINDS.map((k) => `<li class="legend__kind" data-kind="${k.id}">${k.label}</li>`).join('')}
         </ul>
       </div>
-      <p class="map__credits">
-        Events: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> ·
-        Territories: <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a>,
-        Seshat Global History Databank (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), simplified
-      </p>
       </div>
       <div class="tooltip" role="tooltip"></div>
     `;

@@ -31,6 +31,10 @@
   --text-l: 1.375rem;
   --text-year: clamp(2.25rem, 4.5vw, 4rem);
 
+  /* ── Layout ─────────────────────────────────────────────────────── */
+  --page-inline: 1.5rem;         /* left/right inset of the header; the map readout aligns to it */
+  --header-height: 3rem;         /* header row; the map runs underneath it */
+
   /* ── Color ──────────────────────────────────────────────────────── */
   --color-bg: oklch(97.6% 0.007 85);
   --color-surface: oklch(99.2% 0.004 85);

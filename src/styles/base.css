@@ -1,7 +1,7 @@
 body {
   display: grid;
   grid-template:
-    "header   shelf"  auto
+    "header   shelf"  var(--header-height)
     "map      shelf"  minmax(0, 1fr)
     "timeline timeline" auto
     / minmax(0, 1fr) auto;
@@ -19,13 +19,17 @@ historia-map, historia-timeline, historia-shelf { display: block; }
 
 .site-header {
   grid-area: header;
+  position: relative; /* above the map, which shares its row */
+  z-index: 1;
+  pointer-events: none; /* the map stays draggable around the text */
   display: flex;
   align-items: baseline;
   gap: 1rem;
-  padding: 0.875rem 1.5rem 0;
+  padding: 0.875rem var(--page-inline) 0;
 }
 
 .wordmark {
+  pointer-events: auto;
   font-family: var(--font-display);
   font-size: var(--text-l);
   font-weight: 400;
@@ -37,7 +41,22 @@ historia-map, historia-timeline, historia-shelf { display: block; }
   color: var(--color-accent);
 }
 
+.site-header__about {
+  pointer-events: auto;
+  margin-inline-start: auto;
+  font-size: var(--text-s);
+  color: var(--color-text-muted);
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 0.15em;
+}
+
+.site-header__about:hover {
+  color: var(--color-text);
+  text-decoration-color: var(--color-accent);
+}
+
 .site-header__tagline {
+  pointer-events: auto;
   color: var(--color-text-muted);
   font-size: var(--text-s);
 }
@@ -72,4 +91,3 @@ kbd {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
-

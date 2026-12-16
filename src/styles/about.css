@@ -1,0 +1,227 @@
+/* About page (/about.html). Only loaded there, by src/about.js. */
+@layer components {
+  /* ── About block: the page ── */
+  .about {
+    --about-measure: 38rem;          /* line length of the prose */
+    --about-wide: 56rem;             /* the figure breaks out to this width */
+    --about-gap: 4.5rem;             /* space between sections */
+    --about-text: 1.0625rem;         /* body size */
+    --about-leading: 1.65;
+    --about-header-height: 3.25rem; /* sticky header; anchors stop below it */
+    --toc-width: 14rem;
+
+    display: block;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .about__header {
+    box-sizing: border-box;
+    height: var(--about-header-height);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.875rem var(--page-inline);
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .about__home {
+    font-family: var(--font-display);
+    font-size: var(--text-l);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .about__back {
+    font-size: var(--text-s);
+    color: var(--color-text-muted);
+  }
+
+  .about__main {
+    display: grid;
+    gap: var(--about-gap);
+    max-width: var(--about-measure);
+    margin-inline: auto;
+    padding: 4rem var(--page-inline) 6rem;
+    font-size: var(--about-text);
+    line-height: var(--about-leading);
+  }
+
+  .about__section {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .about__section,
+  .about__subheading {
+    scroll-margin-top: calc(var(--about-header-height) + 1.5rem);
+  }
+
+  .about__kicker {
+    font-family: var(--font-display);
+    font-variant-caps: small-caps;
+    color: var(--color-text-muted);
+  }
+
+  .about__title {
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 6vw, 3.5rem);
+    font-weight: 400;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .about__heading {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+
+  .about__subheading {
+    margin-top: 1.5rem;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 400;
+  }
+
+  .about__lede {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .about__text {
+    text-wrap: pretty;
+  }
+
+  .about__pull {
+    padding-block: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-style: italic;
+    line-height: 1.3;
+    color: var(--color-accent);
+    text-wrap: balance;
+  }
+
+  /* Breaks out of the text column, centered on it. */
+  .about__figure {
+    width: min(var(--about-wide), 100vw - 2 * var(--page-inline));
+    justify-self: center;
+    margin-block: 1.5rem;
+  }
+
+  .about__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-s);
+  }
+
+  .about__caption {
+    max-width: var(--about-measure);
+    margin: 0.75rem auto 0;
+    font-size: var(--text-s);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  /* Source line under each data heading: link and license. */
+  .about__meta {
+    margin-top: -0.5rem;
+    font-size: var(--text-s);
+    color: var(--color-text-muted);
+  }
+
+  /* Formal citation, e.g. the paper a dataset asks to be cited by. */
+  .about__cite {
+    padding-left: 1rem;
+    border-left: 2px solid var(--color-line);
+    font-size: var(--text-s);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .about__list {
+    display: grid;
+    gap: 0.5rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  /* Placeholder notes for sections still to write. Delete with the last one. */
+  .about__todo {
+    padding: 0.75rem 1rem;
+    border: 1px dashed var(--color-line);
+    border-radius: var(--radius-s);
+    font-size: var(--text-s);
+    color: var(--color-text-muted);
+  }
+
+  /* Links in prose. :where() keeps this below any block's own link class (e.g. .toc__link). */
+  :where(.about) a {
+    color: inherit;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.15em;
+  }
+
+  /* ── Toc block: "On this page" ── */
+  /* Narrow: a list above the text. Wide: fixed beside it. */
+  .toc {
+    max-width: var(--about-measure);
+    margin: 3rem auto 0;
+    padding-inline: var(--page-inline);
+    font-size: var(--text-s);
+  }
+
+  .toc__title {
+    margin-bottom: 0.5rem;
+    font-family: var(--font-display);
+    font-variant-caps: small-caps;
+    color: var(--color-text-muted);
+  }
+
+  .toc__list {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .toc__list--nested {
+    margin-top: 0.375rem;
+    padding-left: 0.875rem;
+    border-left: 1px solid var(--color-line);
+  }
+
+  .toc__link {
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+
+  .toc__link:hover {
+    color: var(--color-text);
+  }
+
+  /* The section in view, set by src/about.js. */
+  .toc__link--current {
+    color: var(--color-accent);
+  }
+
+  @media (width >= 90rem) {
+    .toc {
+      position: fixed;
+      top: calc(var(--about-header-height) + 4rem);
+      left: var(--page-inline);
+      width: var(--toc-width);
+      margin: 0;
+      padding: 0;
+    }
+  }
+}
